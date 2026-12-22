@@ -27,6 +27,10 @@
 - `Play HD.cmd`：高清人物。/ HD characters.
 - `HD Backgrounds.cmd`：可选，设置 qmqz 的 4K 背景包（需另外下载）。/ Optional: sets up qmqz's 4K background pack, a separate download.
 
+## 修复 / Fixing a damaged install
+
+如果提示游戏数据缺失或损坏：运行 `Uninstall.cmd`（存档会保留），删除 `LOD HD Player Chinese Retail Data` 文件夹，然后重新运行 `Setup.cmd`。/ If it says game data is missing or damaged: run `Uninstall.cmd` (your saves are kept), delete the `LOD HD Player Chinese Retail Data` folder, then run `Setup.cmd` again.
+
 ## 已知问题 / Known limits
 
 - 对话是中文；菜单、物品名和战斗中的敌人名仍是英文。/ Dialogue is Chinese. Menus, item names and enemy names in battle are still English.

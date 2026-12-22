@@ -30,7 +30,7 @@ final class ChineseNativeData {
   private static final String CONTENTS_SHA = "bac76369744fff0fcda898f5ff6bedce9bb37f71e4092ca2c2670627e72b5155";
   private static final String EXECUTABLE_SHA = "b6873cd146d1385d36af67374468572205f535ac97bf9325f3f369a9f46defd6";
   private static final String COMBAT_SCRIPT_SHA = "0f24cd26638b67e658c206ed49bc9f8cc52f87197b021f427fcd9fb0c6fb836b";
-  private static final String AGAIN = " Run Setup again with your four v1.0 Chinese discs.";
+  private static final String AGAIN = " To fix this, run Uninstall (your saves are kept), delete the extracted data folder, then run Setup with your four v1.0 Chinese discs.";
 
   static void sentinels(final Path root) throws IOException {
     final Path marker = root.resolve(ChineseDiscs.MARKER);
