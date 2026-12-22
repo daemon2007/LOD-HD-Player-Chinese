@@ -6,6 +6,7 @@ import legend.game.combat.bent.BattleEntity27c;
 import legend.game.combat.bent.MonsterBattleEntity;
 import legend.game.combat.bent.PlayerBattleEntity;
 import legend.game.combat.ui.BattleMenuStruct58;
+import legend.game.i18n.ChineseMenus;
 import legend.game.inventory.ItemIcon;
 import legend.game.inventory.screens.FontOptions;
 import legend.game.inventory.screens.TextColour;
@@ -188,7 +189,7 @@ public class TurnOrderMod {
       this.background.setPos(Math.round(x - 2 - xOffset), 4);
       this.background.render();
       FONT.colour(TextColour.YELLOW);
-      renderText("Turn Order", x + 1 - xOffset, 6, FONT);
+      renderText(ChineseMenus.text("Turn Order"), x + 1 - xOffset, 6, FONT);
 
       textZ_800bdf00 = oldZ;
     }

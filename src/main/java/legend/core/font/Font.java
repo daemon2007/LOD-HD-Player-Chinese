@@ -9,12 +9,17 @@ import legend.core.renderer.Obj;
 import legend.core.renderer.QuadBuilder;
 import legend.core.renderer.QueuedModelStandard;
 import legend.core.renderer.Texture;
+import legend.game.unpacker.ChineseDiscs;
 
 import java.nio.file.Path;
 
 import static legend.core.GameEngine.RENDERER;
 
 public class Font {
+  public static final int CHAR_HEIGHT = 12;
+  /** Chinese characters use the full height, so their lines would touch */
+  public static final int LINE_HEIGHT = ChineseDiscs.enabled() ? CHAR_HEIGHT + 1 : CHAR_HEIGHT;
+
   public final Path path;
   public final TextComponent name;
   private final Char2ObjectMap<Glyph> glyphs;
@@ -156,6 +161,6 @@ public class Font {
       lines++;
     }
 
-    return lines * 12;
+    return (lines - 1) * LINE_HEIGHT + CHAR_HEIGHT;
   }
 }

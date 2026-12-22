@@ -1037,7 +1037,7 @@ public final class SItem {
     for(int i = 0; i < split.length; i++) {
       final String str = split[i];
       renderText(str, x - font.textWidth(str) * options.getSize() / 2.0f, y + height, options, queueCallback);
-      height += font.textHeight(str) * options.getSize();
+      height += (font.textHeight(str) + Font.LINE_HEIGHT - Font.CHAR_HEIGHT) * options.getSize();
     }
 
     return height;
@@ -1715,7 +1715,7 @@ public final class SItem {
         messageBox.ticks_10++;
 
         if(messageBox.text_00 != null) {
-          final int textHeight = 12;
+          final int textHeight = Font.LINE_HEIGHT;
           final int textOffset = messageBox.text_00.length * textHeight / 2;
           y -= textOffset;
 

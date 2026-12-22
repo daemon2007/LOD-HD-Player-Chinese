@@ -1866,7 +1866,7 @@ public final class Text {
             };
 
             glyphNudge = 0.0f;
-            y += height;
+            y += Font.LINE_HEIGHT * options.getSize();
           } else {
             final float offsetX = (i & 1) * options.getSize();
             final float offsetY = (i >>> 1) * options.getSize();

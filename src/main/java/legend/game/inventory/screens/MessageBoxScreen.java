@@ -1,6 +1,7 @@
 package legend.game.inventory.screens;
 
 import legend.core.MathHelper;
+import legend.core.font.Font;
 import legend.core.lang.I18nText;
 import legend.core.lang.TextComponent;
 import legend.core.platform.input.InputAction;
@@ -67,7 +68,7 @@ public class MessageBoxScreen extends MenuScreen {
 
     // Yes/no
     if(this.messageBox.type_15 == MessageBoxType.CONFIRMATION) {
-      final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * 12 / 2 - (this.messageBox.text_00.length - 1) * 3;
+      final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * Font.LINE_HEIGHT / 2 - (this.messageBox.text_00.length - 1) * 3;
 
       if(this.messageBox.menuIndex_18 != 0 && MathHelper.inBox((int)x, (int)y, this.messageBox.x_1c + 4, selectionY, 112, 14)) {
         playMenuSound(1);
@@ -105,7 +106,7 @@ public class MessageBoxScreen extends MenuScreen {
       this.messageBox.state_0c = 4;
     } else if(this.messageBox.type_15 == MessageBoxType.CONFIRMATION) {
       // Yes/no
-      final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * 12 / 2 - (this.messageBox.text_00.length - 1) * 3;
+      final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * Font.LINE_HEIGHT / 2 - (this.messageBox.text_00.length - 1) * 3;
 
       if(MathHelper.inBox((int)x, (int)y, this.messageBox.x_1c + 4, selectionY, 112, 14)) {
         playMenuSound(2);
@@ -142,7 +143,7 @@ public class MessageBoxScreen extends MenuScreen {
       this.messageBox.menuIndex_18 = 1;
     }
 
-    final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * 12 / 2 - (this.messageBox.text_00.length - 1) * 3;
+    final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * Font.LINE_HEIGHT / 2 - (this.messageBox.text_00.length - 1) * 3;
     if(this.messageBox.highlightRenderable_04 != null) {
       this.messageBox.highlightRenderable_04.setY(this.messageBox.menuIndex_18 == 0 ? selectionY - 2 : selectionY + 12);
     }
@@ -157,7 +158,7 @@ public class MessageBoxScreen extends MenuScreen {
       this.messageBox.menuIndex_18 = 0;
     }
 
-    final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * 12 / 2 - (this.messageBox.text_00.length - 1) * 3;
+    final int selectionY = this.messageBox.y_1e + 21 + this.messageBox.text_00.length * Font.LINE_HEIGHT / 2 - (this.messageBox.text_00.length - 1) * 3;
     if(this.messageBox.highlightRenderable_04 != null) {
       this.messageBox.highlightRenderable_04.setY(this.messageBox.menuIndex_18 == 0 ? selectionY - 2 : selectionY + 12);
     }

@@ -3,6 +3,7 @@ package legend.core;
 import com.github.slugify.Slugify;
 import com.opencsv.CSVReader;
 import com.opencsv.exceptions.CsvException;
+import legend.game.unpacker.ChineseDiscs;
 import org.joml.Vector3f;
 
 import java.io.IOException;
@@ -54,7 +55,20 @@ public final class IoHelper {
   }
 
   public static String slugName(final String name) {
-    return SLUG.slugify(name);
+    return slugName(name, ChineseDiscs.enabled());
+  }
+
+  /** Slugs leave out Chinese characters, so different names could end up as the same file. The checksum keeps them apart. */
+  static String slugName(final String name, final boolean chinese) {
+    final String slug = SLUG.slugify(name);
+
+    if(!chinese || name.chars().allMatch(chr -> chr < 0x80)) {
+      return slug;
+    }
+
+    final CRC32 crc = new CRC32();
+    crc.update(name.getBytes(StandardCharsets.UTF_8));
+    return "%s_%08x".formatted(slug, crc.getValue());
   }
 
   public static Stream<Path> childrenSortedByDate(final Path path, final PathMatcher matcher) throws IOException {

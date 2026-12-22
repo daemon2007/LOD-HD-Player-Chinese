@@ -2,6 +2,7 @@ package legend.game.inventory.screens;
 
 import legend.core.lang.I18nText;
 import legend.core.lang.RawText;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.WhichMenu;
 import legend.game.inventory.screens.controls.Background;
@@ -62,7 +63,7 @@ public class CampaignSelectionScreen extends MenuScreen {
     title.setPos(0, 10);
     title.setWidth(this.getWidth());
 
-    this.campaignList = this.addControl(new BigList<>(c -> new RawText(c.name)));
+    this.campaignList = this.addControl(new BigList<>(c -> new RawText(ChineseMenus.saveName(c.name))));
     this.campaignList.setPos(16, 16);
     this.campaignList.setSize(360, 144);
     this.campaignList.onHighlight(campaign -> {

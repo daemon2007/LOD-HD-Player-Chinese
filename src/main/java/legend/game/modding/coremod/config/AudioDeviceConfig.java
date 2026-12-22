@@ -3,6 +3,7 @@ package legend.game.modding.coremod.config;
 import legend.core.IoHelper;
 import legend.core.audio.AudioThread;
 import legend.core.lang.RawText;
+import legend.game.i18n.ChineseMenus;
 import legend.game.inventory.screens.controls.Dropdown;
 import legend.game.saves.ConfigCategory;
 import legend.game.saves.ConfigCollection;
@@ -22,7 +23,7 @@ public class AudioDeviceConfig extends ConfigEntry<String> {
     this.setEditControl((current, config) -> {
       this.oldDevices = AudioThread.getDevices();
 
-      final Dropdown<String> dropdown = new Dropdown<>((i, s) -> new RawText(s.replace("OpenAL Soft on ", ""))) {
+      final Dropdown<String> dropdown = new Dropdown<>((i, s) -> new RawText(ChineseMenus.text(s.replace("OpenAL Soft on ", "")))) {
         private long lastUpdate = System.nanoTime();
 
         @Override
