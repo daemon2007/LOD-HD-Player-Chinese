@@ -97,11 +97,12 @@ def render_manager(index_bytes, release):
     return '\n'.join([common, prerequisite_helper, *(part.read_text(encoding='utf-8') for part in parts)]).encode('utf-8')
 
 
-def write_release(output, index, sources, base, version, summary):
+def write_release(output, index, sources, base, version, summary,
+                  name='sc-hd-player', title='LOD-HD-Player', readme='PLAYER-README.md', edit=lambda manager: manager):
     """Write and independently verify all deduplicated objects and release metadata."""
-    release = f'sc-hd-player-v{version}'
+    release = f'{name}-v{version}'
     tag = f'v{version}'
-    asset = f'LOD-HD-Player-{tag}-win64.zip'
+    asset = f'{title}-{tag}-win64.zip'
     index = dict(index, release=release)
     rows = index['files']
     if any(row['path'] == 'runtime/HD Backgrounds.cmd' for row in rows):
@@ -119,8 +120,8 @@ def write_release(output, index, sources, base, version, summary):
     index_bytes = encoded(index)
     front = {
         'distribution-index.json': index_bytes,
-        'Release-Manager.ps1': render_manager(index_bytes, release),
-        'README.md': (TOOL / 'PLAYER-README.md').read_bytes(),
+        'Release-Manager.ps1': edit(render_manager(index_bytes, release)),
+        'README.md': (TOOL / readme).read_bytes(),
         **{name: wrapper(action) for name, action in ACTIONS.items()},
     }
     output.mkdir(parents=True, exist_ok=True)

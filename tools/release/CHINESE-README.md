@@ -1,0 +1,41 @@
+# LOD HD Player 中文光盘实验版 / Experimental build for the Chinese discs
+
+**这是没有正式支持的实验版本。** 只测试过第一张光盘的开头部分。请不要把它的问题报告给 Severed Chains 或汉化组。
+
+**This is an experimental, unsupported build.** Only the start of disc 1 has been tested. Please don't report its problems to Severed Chains or the translators.
+
+## 需要准备 / What you need
+
+- 64 位 Windows，硬盘约 10 GB 可用空间。/ 64-bit Windows and about 10 GB of free space.
+- 你自己的四张简体中文汉化版光盘镜像（BIN 格式，SCPS-10119 至 SCPS-10122，龙骑士传说吧 + 意志之路 v1.0）。本程序不包含任何游戏数据。/ Your own four BIN images of the Simplified Chinese fan translation (v1.0). No game data is included here.
+- 官方 [Severed Chains 3.0.0 Windows x64](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)，解压到单独的文件夹。/ The official Severed Chains 3.0.0 ZIP, extracted to its own folder.
+- [Java 25（Windows x64）](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)。/ Java 25 for Windows x64.
+
+## 安装 / Install
+
+1. 把本压缩包解压到一个新文件夹。/ Extract this ZIP to a new folder.
+2. 双击 `Setup.cmd`。/ Double-click `Setup.cmd`.
+3. 第一个问题：输入 Severed Chains 3.0.0 文件夹的路径。/ First question: the Severed Chains 3.0.0 folder.
+4. 如果询问 Java：输入 Java 25 文件夹的路径。/ If it asks for Java: the Java 25 folder.
+5. 输入 `2`，然后输入存放四张光盘镜像的文件夹路径（可以在子文件夹里）。/ Enter `2`, then the folder that holds the four images (subfolders are fine).
+6. 直接按回车使用默认的解压位置，然后等待几分钟。/ Press Enter for the default extraction folder, then wait a few minutes.
+
+默认安装到 `%LOCALAPPDATA%\LOD HD Player Chinese`，与普通版互不影响。/ It installs to that folder and doesn't touch the normal Player.
+
+## 开始游戏 / Play
+
+- `Play HD.cmd`：高清人物。/ HD characters.
+- `HD Backgrounds.cmd`：可选，设置 qmqz 的 4K 背景包（需另外下载）。/ Optional: sets up qmqz's 4K background pack, a separate download.
+
+## 已知问题 / Known limits
+
+- 对话是中文；菜单、物品名和战斗中的敌人名仍是英文。/ Dialogue is Chinese. Menus, item names and enemy names in battle are still English.
+- 第二至第四张光盘没有测试过。请经常存档。/ Discs 2 to 4 are untested. Save often.
+- 少数场景会显示原版人物模型。/ A few scenes show original character models.
+- 不能与英文版共用存档，也没有自动更新。/ Saves aren't shared with the English version, and there are no updates.
+
+## 致谢 / Credits
+
+中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。本版本的源代码随附在 `engine-source.zip` 中。
+
+Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The source for this build is in the accompanying `engine-source.zip`.
