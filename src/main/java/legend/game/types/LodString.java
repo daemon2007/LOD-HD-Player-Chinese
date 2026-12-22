@@ -2,6 +2,7 @@ package legend.game.types;
 
 import legend.core.platform.input.InputCodepoints;
 import legend.game.scripting.Param;
+import legend.game.unpacker.ChineseDiscs;
 
 public class LodString {
   private final int[] chars;
@@ -114,6 +115,11 @@ public class LodString {
       return chr;
     }
 
+    final int code = toUsChar(chr);
+    return ChineseDiscs.enabled() ? ChineseDiscs.engineTextCode(code) : code;
+  }
+
+  private static int toUsChar(final char chr) {
     return switch(chr) {
       case ' ' -> 0x00;
       case ',' -> 0x01;
@@ -208,6 +214,15 @@ public class LodString {
   }
 
   public static char fromLodChar(final int lodChar) {
+    if(ChineseDiscs.enabled()) {
+      final int usCode = ChineseDiscs.usCode(lodChar);
+      return usCode == -1 ? ChineseDiscs.toChar(lodChar) : fromUsChar(usCode);
+    }
+
+    return fromUsChar(lodChar);
+  }
+
+  private static char fromUsChar(final int lodChar) {
     if((lodChar & 0xff00) == InputCodepoints.TEXTBOX_INPUT_ACTION) {
       return (char)lodChar;
     }

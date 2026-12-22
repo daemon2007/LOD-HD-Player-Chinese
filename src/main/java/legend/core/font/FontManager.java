@@ -4,6 +4,8 @@ import it.unimi.dsi.fastutil.chars.Char2ObjectMap;
 import it.unimi.dsi.fastutil.chars.Char2ObjectMaps;
 import it.unimi.dsi.fastutil.chars.Char2ObjectOpenHashMap;
 import legend.core.lang.I18nText;
+import legend.game.unpacker.ChineseDiscs;
+import legend.game.unpacker.DevelopmentAssetSource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
@@ -17,6 +19,8 @@ public class FontManager {
   private static final Logger LOGGER = LogManager.getFormatterLogger(FontManager.class);
 
   private final Font INVALID = new Font(null, new I18nText("lod_core.font.invalid.name"), Char2ObjectMaps.emptyMap());
+
+  private Font discFont;
 
   private final Map<Path, Font> fonts = new HashMap<>();
 
@@ -65,6 +69,10 @@ public class FontManager {
         glyphs.put(chr, new Glyph(chr, texU, texV, texW, texH, x, y, w, h, colour));
       }
 
+      if(ChineseDiscs.enabled()) {
+        font.fallback(this.discFont());
+      }
+
       this.fonts.put(path, font);
       return font;
     } catch(final Throwable e) {
@@ -73,5 +81,28 @@ public class FontManager {
     }
 
     return this.INVALID;
+  }
+
+  /** The image is only read when a character is first drawn, since the location of the unpacked files isn't known yet */
+  private Font discFont() {
+    if(this.discFont == null) {
+      final Char2ObjectMap<Glyph> glyphs = new Char2ObjectOpenHashMap<>();
+      final int spacing = ChineseDiscs.SPACING;
+
+      for(int i = 0; i < ChineseDiscs.ROWS * ChineseDiscs.COLUMNS; i++) {
+        final char chr = (char)(ChineseDiscs.FIRST_CHAR + i);
+        // The text renderer adds a pixel between characters, and expects them to start a pixel lower than they look
+        glyphs.put(chr, new Glyph(chr, i % ChineseDiscs.COLUMNS * spacing, i / ChineseDiscs.COLUMNS * spacing, spacing - 1, spacing - 1, 0, 1, spacing - 1, spacing - 1, true));
+      }
+
+      this.discFont = new Font(Path.of(ChineseDiscs.FONT), new I18nText("lod_core.font.invalid.name"), glyphs) {
+        @Override
+        protected Path imagePath(final String fontName) {
+          return DevelopmentAssetSource.root().resolve(fontName);
+        }
+      };
+    }
+
+    return this.discFont;
   }
 }

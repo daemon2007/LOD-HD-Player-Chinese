@@ -70,6 +70,9 @@ public final class Unpacker {
    */
   private static final List<LeafTransformation> transformers = new ArrayList<>();
   static {
+    transformers.add(new LeafTransformation("Chinese disc overlay", ChineseDiscs::packedOverlayDiscriminator, ChineseDiscs::packedOverlayTransformer));
+    transformers.add(new LeafTransformation("Chinese disc executable", ChineseDiscs::executableDiscriminator, ChineseDiscs::executableTransformer));
+
     // This has to happen before MRG
     transformers.add(new LeafTransformation("Monster SFX", Unpacker::monsterSfxDiscriminator, Unpacker::monsterSfxTransformer));
     transformers.add(new LeafTransformation("Battle phase SFX", Unpacker::battlePhaseSfxDiscriminator, Unpacker::battlePhaseSfxTransformer));
@@ -326,6 +329,10 @@ public final class Unpacker {
 
         LOGGER.info("Files written in %fs", (System.nanoTime() - writeTime) / 1_000_000_000.0f);
 
+        if(ChineseDiscs.enabled()) {
+          ChineseDiscs.finish(ROOT);
+        }
+
         Files.writeString(ROOT.resolve("version"), Integer.toString(VERSION));
       }
 
@@ -475,8 +482,9 @@ public final class Unpacker {
 
     final String readId = IoHelper.readString(sectorBuffer, 32).trim();
 
-    for(int i = 0; i < DISK_IDS.length; i++) {
-      if(DISK_IDS[i].equals(readId)) {
+    final String[] diskIds = ChineseDiscs.enabled() ? ChineseDiscs.DISK_IDS : DISK_IDS;
+    for(int i = 0; i < diskIds.length; i++) {
+      if(diskIds[i].equals(readId)) {
         return new Tuple<>(reader, i);
       }
     }
@@ -643,7 +651,15 @@ public final class Unpacker {
       transformations.addNode(node.fullPath, EMPTY_DIRECTORY_SENTINEL);
     }
 
-    int i = 0;
+    final int fileOffset = ChineseDiscs.fileOffset(node, archive.getCount());
+    final FileMap map = new FileMap();
+
+    if(fileOffset != 0) {
+      transformations.addChild(node, "0", new FileData(new byte[0]));
+      map.addFile("0", "0", 0);
+    }
+
+    int i = fileOffset;
     for(final MrgArchive.Entry entry : archive) {
       if(!entry.virtual()) {
         transformations.addChild(node, Integer.toString(i), node.data.slice(entry.offset(), entry.size()));
@@ -652,11 +668,9 @@ public final class Unpacker {
       i++;
     }
 
-    final FileMap map = new FileMap();
-
-    i = 0;
+    i = fileOffset;
     for(final MrgArchive.Entry entry : archive) {
-      map.addFile(Integer.toString(i), Integer.toString(entry.virtual() ? entry.parent() : i), entry.virtualSize());
+      map.addFile(Integer.toString(i), Integer.toString(entry.virtual() ? entry.parent() + fileOffset : i), entry.virtualSize());
       i++;
     }
 
@@ -1115,14 +1129,14 @@ public final class Unpacker {
   }
 
   private static boolean uiPatcherDiscriminator(final PathNode node, final Set<String> flags) {
-    return "SECT/DRGN0.BIN/6666".equals(node.fullPath) && node.data.readByte(0x24a8) != 0;
+    return "SECT/DRGN0.BIN/6666".equals(node.fullPath) && node.data.readByte(ChineseDiscs.menuLayoutOffset(0x24a8)) != 0;
   }
 
   private static void uiPatcherTransformer(final PathNode node, final Transformations transformations, final Set<String> flags) {
     // Remove the baked-in slashes in the fractions for character cards
     for(int i = 0; i < 3; i++) {
-      node.data.writeByte(0x24a8 + i * 0x14, 0);
-      node.data.writeByte(0x24aa + i * 0x14, 0);
+      node.data.writeByte(ChineseDiscs.menuLayoutOffset(0x24a8) + i * 0x14, 0);
+      node.data.writeByte(ChineseDiscs.menuLayoutOffset(0x24aa) + i * 0x14, 0);
     }
 
     transformations.addNode(node);
@@ -1397,6 +1411,14 @@ public final class Unpacker {
   }
 
   private static void lodEngineExtractor(final PathNode node, final Transformations transformations, final Set<String> flags) {
+    if(ChineseDiscs.enabled()) {
+      transformations.addNode("shadow.ctmd", node.data.slice(0x428, 0x14c));
+      transformations.addNode("shadow.anim", node.data.slice(0x574, 0x28));
+      transformations.addNode("shadow.tim", getTimSize(node.data.slice(0x59c)));
+      transformations.addNode("font.tim", ChineseDiscs.emptyFontTim());
+      return;
+    }
+
     transformations.addNode("shadow.ctmd", node.data.slice(0x3d0, 0x14c));
     transformations.addNode("shadow.anim", node.data.slice(0x51c, 0x28));
     transformations.addNode("shadow.tim", getTimSize(node.data.slice(0x544)));

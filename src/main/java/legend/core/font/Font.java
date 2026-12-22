@@ -10,6 +10,7 @@ import legend.core.renderer.QuadBuilder;
 import legend.core.renderer.QueuedModelStandard;
 import legend.core.renderer.Texture;
 
+import javax.annotation.Nullable;
 import java.nio.file.Path;
 
 import static legend.core.GameEngine.RENDERER;
@@ -18,6 +19,9 @@ public class Font {
   public final Path path;
   public final TextComponent name;
   private final Char2ObjectMap<Glyph> glyphs;
+  /** Draws characters this font doesn't have. Only used with the Chinese discs. */
+  @Nullable
+  private Font fallback;
 
   private Texture texture;
   private Obj obj;
@@ -28,10 +32,25 @@ public class Font {
     this.glyphs = glyphs;
   }
 
+  Font fallback(final Font fallback) {
+    this.fallback = fallback;
+    return this;
+  }
+
+  @Nullable
+  private Glyph glyph(final char chr) {
+    final Glyph glyph = this.glyphs.get(chr);
+    return glyph != null || this.fallback == null ? glyph : this.fallback.glyphs.get(chr);
+  }
+
+  protected Path imagePath(final String fontName) {
+    return this.path.resolveSibling(fontName.substring(0, fontName.lastIndexOf('.')) + ".png");
+  }
+
   public void init() {
     if(this.texture == null) {
       final String fontName = this.path.getFileName().toString();
-      this.texture = Texture.png("Font " + fontName, this.path.resolveSibling(fontName.substring(0, fontName.lastIndexOf('.')) + ".png"));
+      this.texture = Texture.png("Font " + fontName, this.imagePath(fontName));
       this.texture.persistent = true;
     }
 
@@ -57,6 +76,11 @@ public class Font {
   }
 
   public QueuedModelStandard queueChar(final char chr, final MV transforms) {
+    if(this.fallback != null && !this.glyphs.containsKey(chr) && this.fallback.glyphs.containsKey(chr)) {
+      this.fallback.init();
+      return this.fallback.queueChar(chr, transforms);
+    }
+
     final Glyph glyph = this.glyphs.get(chr);
 
     if(glyph == null) {
@@ -74,19 +98,13 @@ public class Font {
   }
 
   public boolean usesColour(final char chr) {
-    if(!this.glyphs.containsKey(chr)) {
-      return false;
-    }
-
-    return this.glyphs.get(chr).colour;
+    final Glyph glyph = this.glyph(chr);
+    return glyph != null && glyph.colour;
   }
 
   public int charWidth(final char chr) {
-    if(!this.glyphs.containsKey(chr)) {
-      return 8;
-    }
-
-    return this.glyphs.get(chr).w;
+    final Glyph glyph = this.glyph(chr);
+    return glyph == null ? 8 : glyph.w;
   }
 
   /** Measures the width of a single line (up to the first linebreak encountered) */
@@ -104,7 +122,7 @@ public class Font {
         break;
       }
 
-      final Glyph glyph = this.glyphs.get(c);
+      final Glyph glyph = this.glyph(c);
 
       if(glyph != null) {
         width += glyph.w;

@@ -6,6 +6,7 @@ import legend.game.MainWindows;
 import legend.game.combat.hd.ImportedBattlePackageIntegrity;
 import legend.game.combat.hd.UserBattleReplacement;
 import legend.game.combat.hd.UserFieldReplacement;
+import legend.game.unpacker.ChineseDiscs;
 
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
@@ -137,7 +138,9 @@ public final class ReleaseRuntime {
       require(System.getProperty(master.getAsString()) == null, "Remove the development master setting: " + master.getAsString());
     }
     System.out.println("Verifying original game resources... This can take several minutes.");
-    final RetailNativeProfile.Result result = new RetailNativeProfile(resource(PROFILE)).verify(nativeRoot, System.out::println);
+    final RetailNativeProfile.Result result = ChineseDiscs.enabled()
+        ? ChineseNativeData.verify(nativeRoot)
+        : new RetailNativeProfile(resource(PROFILE)).verify(nativeRoot, System.out::println);
     if(hd) {
       System.out.println("Preparing HD runtime assets...");
       final JsonObject assets = catalog.getAsJsonObject("assets");
@@ -448,7 +451,11 @@ public final class ReleaseRuntime {
   }
 
   public static void validateNativeEntry() throws IOException {
-    RetailNativeProfile.sentinels(ReleaseFiles.directory(nativeRoot()));
+    if(ChineseDiscs.enabled()) {
+      ChineseNativeData.sentinels(ReleaseFiles.directory(nativeRoot()));
+    } else {
+      RetailNativeProfile.sentinels(ReleaseFiles.directory(nativeRoot()));
+    }
   }
 
   public static boolean matchesLineage(final Path assets, final String expectedSource) throws IOException {

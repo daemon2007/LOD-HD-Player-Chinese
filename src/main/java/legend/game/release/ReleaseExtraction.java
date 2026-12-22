@@ -3,6 +3,7 @@ package legend.game.release;
 import com.google.gson.JsonParser;
 import legend.core.Config;
 import legend.game.Main;
+import legend.game.unpacker.ChineseDiscs;
 import legend.game.unpacker.Unpacker;
 import legend.game.unpacker.scripts.ScriptPatcher;
 
@@ -46,6 +47,11 @@ public final class ReleaseExtraction {
     final Path files = output.resolve("files");
     require(Files.readString(files.resolve("version")).strip().equals("5"), "Unpacker did not complete extraction version 5");
     new ScriptPatcher(Path.of("patches"), Path.of("files"), Path.of("files/patches/cache"), Path.of("files/patches/backups")).apply();
+    if(ChineseDiscs.enabled()) {
+      final var result = ChineseNativeData.verify(files);
+      System.out.printf("Fresh Chinese-disc setup paths=%d bytes=%d%n", result.files(), result.bytes());
+      return;
+    }
     System.out.println("Verifying original game resources... This can take several minutes.");
     final var profile = new RetailNativeProfile(ReleaseRuntime.resource("retail-native-profile-v1.json")).verify(files, System.out::println);
     System.out.printf("Fresh setup profile=%s paths=%d bytes=%d verification_ms=%d%n",

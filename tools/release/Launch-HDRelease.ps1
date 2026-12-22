@@ -11,7 +11,9 @@ param(
   # HD assets of a separately installed Player runtime. The classpath still comes from this folder.
   [Parameter(ParameterSetName='Play')][string]$HdAssets,
   [Parameter(Mandatory, ParameterSetName='Extract')][string]$ExtractionRoot,
-  [Parameter(Mandatory, ParameterSetName='Extract')][ValidateCount(4,4)][string[]]$DiscImages
+  [Parameter(Mandatory, ParameterSetName='Extract')][ValidateCount(4,4)][string[]]$DiscImages,
+  # Experimental: Simplified Chinese fan translation of the Japanese discs, for setup and play.
+  [switch]$ChineseDiscs
 )
 $ErrorActionPreference = 'Stop'
 if ($Native -and $SceneryPack) { throw '-SceneryPack requires HD mode.' }
@@ -417,6 +419,7 @@ try {
         '-Xmx3g', "-Djava.io.tmpdir=$javaTemp",
         '-cp', $classpath
       )
+      if ($ChineseDiscs) { $arguments = @('-Dlod.discs=chinese') + $arguments }
       if ($extract) {
         $arguments += @('legend.game.release.ReleaseExtraction', (Encode-Path $working))
         $arguments += @($discs | ForEach-Object { Encode-Path $_ })

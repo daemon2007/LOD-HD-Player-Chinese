@@ -51,6 +51,7 @@ import legend.game.types.GameState52c;
 import legend.game.types.GsRVIEW2;
 import legend.game.types.MessageBoxResult;
 import legend.game.types.MessageBoxType;
+import legend.game.unpacker.ChineseDiscs;
 import legend.game.unpacker.FileData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -450,7 +451,9 @@ public class Ttle extends EngineState<Ttle> {
    * </ol>
    */
   @Method(0x800c7af0L)
-  private void menuTexturesMrgLoaded(final List<FileData> files) {
+  private void menuTexturesMrgLoaded(final List<FileData> discFiles) {
+    final List<FileData> files = ChineseDiscs.titleImages(discFiles);
+
     this.backgroundTexture = stitchVertical(
       textureFromTim(new Tim(files.get(0))),
       textureFromTim(new Tim(files.get(1)))

@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import legend.game.unpacker.ChineseDiscs;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -161,6 +162,8 @@ public class ScriptPatcher {
 
     // Apply new or changed patches
     boolean changed = false;
+    int applied = 0;
+    int skipped = 0;
     for(final ScriptPatch patch : this.patches) {
       final ScriptPatch cachedPatch = cacheList.getPatchForScript(patch.sourceFile);
 
@@ -169,13 +172,26 @@ public class ScriptPatcher {
 
         try {
           this.patchFile(patch);
-        } catch(final PatchFailedException error) {
+          applied++;
+        } catch(final Exception error) {
+          // These patches are written for the US scripts. Leave the Chinese script as it is if one doesn't fit.
+          if(ChineseDiscs.enabled() && patch.type == PatchType.DIFF) {
+            LOGGER.warn("Skipped script patch %s: %s", patch.patchFile, error.getMessage());
+            skipped++;
+            changed = true;
+            continue;
+          }
+
           LOGGER.error("Patch failed for script: %s", patch.patchFile);
           throw error;
         }
 
         changed = true;
       }
+    }
+
+    if(ChineseDiscs.enabled()) {
+      LOGGER.info("Applied %d script patches, skipped %d", applied, skipped);
     }
 
     // Restore any patches that have been deleted
@@ -223,7 +239,7 @@ public class ScriptPatcher {
     this.getPatchConfigs(configPath, branchList, tableLengths);
 
     final List<String> decompiledLines = this.decompile(sourceFile.toString(), Files.readAllBytes(backupFile), branchList, tableLengths);
-    final String patched = Patcher.applyPatch(decompiledLines, patchLines);
+    final String patched = ChineseDiscs.enabled() ? String.join("\n", RelocatingPatcher.apply(decompiledLines, patchLines)) : Patcher.applyPatch(decompiledLines, patchLines);
 
     try {
       final byte[] recompiledSource = this.recompile(sourceFile.toString(), patched);

@@ -178,6 +178,8 @@ import static legend.game.Scus94491BpeSegment_800b.sobjPositions_800bd818;
 import static legend.game.Scus94491BpeSegment_800b.submapFullyLoaded_800bd7b4;
 import static legend.game.Scus94491BpeSegment_800b.submapId_800bd808;
 import static legend.game.Scus94491BpeSegment_800b.transitioningFromCombatToSubmap_800bd7b8;
+import static legend.game.Text.CHAR_WIDTH;
+import static legend.game.Text.LINE_HEIGHT;
 import static legend.game.Text.calculateAppropriateTextboxBounds;
 import static legend.game.Text.clearTextbox;
 import static legend.game.Text.clearTextboxText;
@@ -984,8 +986,8 @@ public class SMap extends EngineState<SMap> {
     final float offsetY = (caches.bottomMiddle_70.y - caches.topMiddle_78.y) / 2;
     textbox.currentX_28 = caches.bottomMiddle_70.x;
     textbox.currentY_2c = caches.bottomMiddle_70.y - offsetY;
-    final int textWidth = textbox.chars_18 * 9 / 2;
-    final int textHeight = textbox.lines_1a * 6;
+    final int textWidth = textbox.chars_18 * CHAR_WIDTH / 2;
+    final int textHeight = textbox.lines_1a * (LINE_HEIGHT / 2);
     final int width = 360;
 
     //LAB_80028a20
@@ -999,8 +1001,8 @@ public class SMap extends EngineState<SMap> {
 
         textboxText.x_14 = x;
         textboxText.y_16 = y;
-        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
         return;
       }
 
@@ -1011,8 +1013,8 @@ public class SMap extends EngineState<SMap> {
 
       textboxText.x_14 = x;
       textboxText.y_16 = y;
-      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
       return;
     }
 
@@ -1024,8 +1026,8 @@ public class SMap extends EngineState<SMap> {
 
       textboxText.x_14 = textbox.currentX_28;
       textboxText.y_16 = y;
-      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
       return;
     }
 
@@ -1037,8 +1039,8 @@ public class SMap extends EngineState<SMap> {
 
       textboxText.x_14 = textbox.currentX_28;
       textboxText.y_16 = y;
-      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+      textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+      textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
       return;
     }
 
@@ -1053,8 +1055,8 @@ public class SMap extends EngineState<SMap> {
 
         textboxText.x_14 = x;
         textboxText.y_16 = y;
-        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
         return;
       }
 
@@ -1066,8 +1068,8 @@ public class SMap extends EngineState<SMap> {
 
         textboxText.x_14 = x;
         textboxText.y_16 = y;
-        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
         return;
       }
     } else {
@@ -1079,8 +1081,8 @@ public class SMap extends EngineState<SMap> {
 
         textboxText.x_14 = x;
         textboxText.y_16 = y;
-        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
         return;
       }
 
@@ -1092,8 +1094,8 @@ public class SMap extends EngineState<SMap> {
 
         textboxText.x_14 = x;
         textboxText.y_16 = y;
-        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * 4.5f;
-        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * 6.0f;
+        textboxText._18 = textboxText.x_14 - textboxText.chars_1c * CHAR_WIDTH / 2.0f;
+        textboxText._1a = textboxText.y_16 - textboxText.lines_1e * LINE_HEIGHT / 2.0f;
         return;
       }
     }

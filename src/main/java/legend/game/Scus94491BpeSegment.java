@@ -30,6 +30,7 @@ import legend.game.types.CContainer;
 import legend.game.types.Flags;
 import legend.game.types.McqHeader;
 import legend.game.types.TmdAnimationFile;
+import legend.game.unpacker.ChineseDiscs;
 import legend.game.unpacker.FileData;
 import legend.game.unpacker.Loader;
 import legend.lodmod.LodMod;
@@ -528,7 +529,8 @@ public final class Scus94491BpeSegment {
    * </ol>
    */
   @Method(0x800249b4L)
-  public static void basicUiTexturesLoaded(final List<FileData> files) {
+  public static void basicUiTexturesLoaded(final List<FileData> discFiles) {
+    final List<FileData> files = ChineseDiscs.basicUiImages(discFiles);
     final Rect4i[] rects = new Rect4i[28]; // image size, clut size, image size, clut size...
     System.arraycopy(rectArray28_80010770, 0, rects, 0, 28);
 

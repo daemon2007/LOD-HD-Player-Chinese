@@ -28,6 +28,7 @@ import legend.game.types.TextboxState;
 import legend.game.types.TextboxText84;
 import legend.game.types.TextboxTextState;
 import legend.game.types.TextboxType;
+import legend.game.unpacker.ChineseDiscs;
 import legend.core.renderer.Translucency;
 import legend.lodmod.LodConfig;
 import legend.lodmod.LodEngineStateTypes;
@@ -59,6 +60,10 @@ import static legend.game.modding.coremod.CoreMod.REDUCE_MOTION_FLASHING_CONFIG;
 
 public final class Text {
   private Text() { }
+
+  /** Horizontal space reserved for each character when sizing textboxes */
+  public static final int CHAR_WIDTH = ChineseDiscs.enabled() ? ChineseDiscs.SPACING : 9;
+  public static final int LINE_HEIGHT = ChineseDiscs.enabled() ? ChineseDiscs.SPACING : 12;
 
   private static final TextboxBorderMetrics0c[] textboxBorderMetrics_800108b0 = {
     new TextboxBorderMetrics0c(0, 0, 0, 0, 6, 8),
@@ -267,7 +272,7 @@ public final class Text {
 
     textboxSelectionObj = new QuadBuilder("TextboxSelection")
       .translucency(Translucency.HALF_B_PLUS_HALF_F)
-      .size(1.0f, 12.0f)
+      .size(1.0f, LINE_HEIGHT)
       .build();
     textboxSelectionObj.persistent = true;
   }
@@ -294,8 +299,8 @@ public final class Text {
     text.y_16 = textbox.y_16;
     text.chars_1c = textbox.chars_18 - 1;
     text.lines_1e = textbox.lines_1a - 1;
-    text._18 = text.x_14 - text.chars_1c * 9 / 2;
-    text._1a = text.y_16 - text.lines_1e * 6;
+    text._18 = text.x_14 - text.chars_1c * CHAR_WIDTH / 2;
+    text._1a = text.y_16 - text.lines_1e * (LINE_HEIGHT / 2);
   }
 
   @Method(0x80025a04L)
@@ -314,8 +319,8 @@ public final class Text {
           case NORMAL -> {
             //LAB_80025b54
             //LAB_80025b5c
-            textbox.width_1c = textbox.chars_18 * 9 / 2;
-            textbox.height_1e = textbox.lines_1a * 6;
+            textbox.width_1c = textbox.chars_18 * CHAR_WIDTH / 2;
+            textbox.height_1e = textbox.lines_1a * (LINE_HEIGHT / 2);
 
             if((textbox.flags_08 & Textbox4c.NO_ANIMATE_OUT) == 0) {
               textbox.state_00 = TextboxState._5;
@@ -348,8 +353,8 @@ public final class Text {
         if(textbox.backgroundType_04 == BackgroundType.ANIMATE_IN_OUT) {
           textbox.animationWidth_20 = (textbox.currentTicks_10 << 12) / textbox.animationTicks_24;
           textbox.animationHeight_22 = (textbox.currentTicks_10 << 12) / textbox.animationTicks_24;
-          textbox.width_1c = textbox.chars_18 * 9 / 2 * textbox.animationWidth_20 >> 12;
-          textbox.height_1e = textbox.animationHeight_22 * 6 * textbox.lines_1a >> 12;
+          textbox.width_1c = textbox.chars_18 * CHAR_WIDTH / 2 * textbox.animationWidth_20 >> 12;
+          textbox.height_1e = textbox.animationHeight_22 * (LINE_HEIGHT / 2) * textbox.lines_1a >> 12;
           textbox.currentTicks_10++;
 
           if((textbox.flags_08 & 0x2) != 0) {
@@ -362,8 +367,8 @@ public final class Text {
           //LAB_80025cf0
           if(textbox.currentTicks_10 >= textbox.animationTicks_24) {
             textbox.flags_08 ^= Textbox4c.ANIMATING;
-            textbox.width_1c = textbox.chars_18 * 9 / 2;
-            textbox.height_1e = textbox.lines_1a * 6;
+            textbox.width_1c = textbox.chars_18 * CHAR_WIDTH / 2;
+            textbox.height_1e = textbox.lines_1a * (LINE_HEIGHT / 2);
 
             if((textbox.flags_08 & Textbox4c.NO_ANIMATE_OUT) == 0) {
               textbox.state_00 = TextboxState._5;
@@ -393,8 +398,8 @@ public final class Text {
         if(textbox.backgroundType_04 == BackgroundType.ANIMATE_IN_OUT) {
           textbox.animationWidth_20 = (textbox.currentTicks_10 << 12) / textbox.animationTicks_24;
           textbox.animationHeight_22 = (textbox.currentTicks_10 << 12) / textbox.animationTicks_24;
-          textbox.width_1c = textbox.chars_18 * 9 / 2 * textbox.animationWidth_20 >> 12;
-          textbox.height_1e = textbox.animationHeight_22 * 6 * textbox.lines_1a >> 12;
+          textbox.width_1c = textbox.chars_18 * CHAR_WIDTH / 2 * textbox.animationWidth_20 >> 12;
+          textbox.height_1e = textbox.animationHeight_22 * (LINE_HEIGHT / 2) * textbox.lines_1a >> 12;
           textbox.currentTicks_10--;
 
           if(textbox.currentTicks_10 <= 0) {
@@ -913,7 +918,7 @@ public final class Text {
                     textboxText.selectionLine_68 = 0;
                   } else {
                     //LAB_80027044
-                    textboxText.scrollAmount_2c = 12.0f;
+                    textboxText.scrollAmount_2c = LINE_HEIGHT;
                     rewindTextbox(textboxIndex);
 
                     final LodString str = textboxText.str_24;
@@ -1004,7 +1009,7 @@ public final class Text {
                       textboxText.selectionLine_68 = 0;
                     } else {
                       //LAB_80027044
-                      textboxText.scrollAmount_2c = 12.0f;
+                      textboxText.scrollAmount_2c = LINE_HEIGHT;
                       rewindTextbox(textboxIndex);
 
                       final LodString str = textboxText.str_24;
@@ -1076,10 +1081,10 @@ public final class Text {
         //LAB_8002715c
         textboxText.scrollAmount_2c += 4.0f / currentEngineState_8004dd04.tickMultiplier();
 
-        if(textboxText.scrollAmount_2c >= 12.0f) {
+        if(textboxText.scrollAmount_2c >= LINE_HEIGHT) {
           advanceTextbox(textboxIndex);
           textboxText.flags_08 |= TextboxText84.SCROLL_ACTION_COMPLETE;
-          textboxText.scrollAmount_2c -= 12.0f;
+          textboxText.scrollAmount_2c -= LINE_HEIGHT;
           textboxText.charY_36 = textboxText.lines_1e;
         }
 
@@ -1385,7 +1390,7 @@ public final class Text {
           //LAB_80027a54
           int firstDigit;
           for(firstDigit = 0; firstDigit < 9; firstDigit++) {
-            if(varDigits[firstDigit] != 0x15) { // 0
+            if(varDigits[firstDigit] != digits_80052b40[0].charAt(0)) { // 0
               break;
             }
           }
@@ -1529,8 +1534,8 @@ public final class Text {
 
     //LAB_80027d9c
     final TextboxText84 textboxText = textboxText_800bdf38[textboxIndex];
-    final int width = textboxText.chars_1c * 9 / 2;
-    final int height = textboxText.lines_1e * 6;
+    final int width = textboxText.chars_1c * CHAR_WIDTH / 2;
+    final int height = textboxText.lines_1e * (LINE_HEIGHT / 2);
 
     float newX = x;
     if(x - width < 10) {
@@ -1659,25 +1664,25 @@ public final class Text {
             //LAB_800283c4
             if(i >= textboxText.chars_1c * textboxText.lines_1e && i < textboxText.chars_1c * (textboxText.lines_1e + 1)) {
               scrollY = 0;
-              scrollH = 12 - Math.round(textboxText.scrollAmount_2c);
+              scrollH = LINE_HEIGHT - Math.round(textboxText.scrollAmount_2c);
             }
           }
 
           //LAB_8002840c
-          if(scrollH < 13) {
+          if(scrollH <= LINE_HEIGHT) {
             final int x = (int)(textboxText._18 - centreScreenX_1f8003dc + nudgeX);
             final int y;
 
             // I adjusted the texture so that glyphs start 1 pixel lower to fix bleeding - subtract 1 here to compensate
             if((textboxText.flags_08 & TextboxText84.HAS_NAME) != 0 && i < textboxText.chars_1c) {
-              y = (int)(textboxText._1a + chr.y_02 * 12 - centreScreenY_1f8003de - scrollY) - 1;
+              y = (int)(textboxText._1a + chr.y_02 * LINE_HEIGHT - centreScreenY_1f8003de - scrollY) - 1;
             } else {
-              y = (int)(textboxText._1a + chr.y_02 * 12 - centreScreenY_1f8003de - scrollY - textboxText.scrollAmount_2c) - 1;
+              y = (int)(textboxText._1a + chr.y_02 * LINE_HEIGHT - centreScreenY_1f8003de - scrollY - textboxText.scrollAmount_2c) - 1;
             }
 
             //LAB_80028544
             //LAB_80028564
-            final int height = 12 - scrollH;
+            final int height = LINE_HEIGHT - scrollH;
 
             textboxText.transforms.identity();
             textboxText.transforms.transfer.set(GPU.getOffsetX() + x + 1, GPU.getOffsetY() + y - scrollH + 1, (textboxText.z_0c + 1) * 4.0f);
@@ -1710,7 +1715,7 @@ public final class Text {
 
     textboxText.scrollAmount_2c += textboxText.scrollSpeed_2a;
 
-    if(textboxText.scrollAmount_2c >= 12.0f || CONFIG.getConfig(QUICK_TEXT_CONFIG.get()) == QuickTextMode.INSTANT) {
+    if(textboxText.scrollAmount_2c >= LINE_HEIGHT || CONFIG.getConfig(QUICK_TEXT_CONFIG.get()) == QuickTextMode.INSTANT) {
       advanceTextbox(textboxIndex);
       textboxText.state_00 = TextboxTextState.PROCESS_TEXT_4;
       textboxText.scrollAmount_2c = 0.0f;
@@ -1727,10 +1732,10 @@ public final class Text {
 
       textboxText.scrollAmount_2c += textboxText.scrollSpeed_2a;
 
-      if(textboxText.scrollAmount_2c >= 12.0f) {
+      if(textboxText.scrollAmount_2c >= LINE_HEIGHT) {
         advanceTextbox(textboxIndex);
         textboxText.flags_08 |= TextboxText84.SCROLL_ACTION_COMPLETE;
-        textboxText.scrollAmount_2c -= 12.0f;
+        textboxText.scrollAmount_2c -= LINE_HEIGHT;
         textboxText.charY_36 = textboxText.lines_1e;
       }
     }
@@ -1752,10 +1757,10 @@ public final class Text {
     //LAB_80028fc0
     //LAB_80028fd4
     return
-      x - textboxes_800be358[textboxIndex].chars_18 * 4.5f >= 10 &&
-      x + textboxes_800be358[textboxIndex].chars_18 * 4.5f <= maxX &&
-      y - textboxes_800be358[textboxIndex].lines_1a * 6.0f >= 18 &&
-      y + textboxes_800be358[textboxIndex].lines_1a * 6.0f <= 222;
+      x - textboxes_800be358[textboxIndex].chars_18 * CHAR_WIDTH / 2.0f >= 10 &&
+      x + textboxes_800be358[textboxIndex].chars_18 * CHAR_WIDTH / 2.0f <= maxX &&
+      y - textboxes_800be358[textboxIndex].lines_1a * LINE_HEIGHT / 2.0f >= 18 &&
+      y + textboxes_800be358[textboxIndex].lines_1a * LINE_HEIGHT / 2.0f <= 222;
 
     //LAB_80028ff0
   }
@@ -1797,9 +1802,9 @@ public final class Text {
   /** The purple bar used in inn dialogs, etc. */
   @Method(0x80029140L)
   public static void renderTextboxSelection(final Textbox4c textbox, final int selectionLine, final Vector3f colour) {
-    final int width = (textbox.chars_18 - 1) * 9;
+    final int width = (textbox.chars_18 - 1) * CHAR_WIDTH;
     final float x = textbox.x_14;
-    final float y = textbox.y_16 + selectionLine * 12 - (textbox.lines_1a - 1) * 6;
+    final float y = textbox.y_16 + selectionLine * LINE_HEIGHT - (textbox.lines_1a - 1) * (LINE_HEIGHT / 2);
 
     textboxSelectionTransforms.scaling(width, 1.0f, 1.0f);
     textboxSelectionTransforms.transfer.set(x - width / 2.0f, y, textbox.z_0c * 4.0f);
@@ -1919,7 +1924,7 @@ public final class Text {
     //LAB_80029970
     final Textbox4c textbox = textboxes_800be358[textboxIndex];
     arrow.x_04 = textbox.x_14;
-    arrow.y_06 = textbox.y_16 + textbox.lines_1a * 6;
+    arrow.y_06 = textbox.y_16 + textbox.lines_1a * (LINE_HEIGHT / 2);
     arrow.spriteIndex_08 = 0;
   }
 
