@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -70,7 +71,7 @@ public class FontManager {
       }
 
       if(ChineseDiscs.enabled()) {
-        font.fallback(this.discFont());
+        font.addMissing(this.discFont());
       }
 
       this.fonts.put(path, font);
@@ -89,10 +90,25 @@ public class FontManager {
       final Char2ObjectMap<Glyph> glyphs = new Char2ObjectOpenHashMap<>();
       final int spacing = ChineseDiscs.SPACING;
 
+      char[] characters = {};
+      try {
+        characters = ChineseDiscs.characters();
+      } catch(final IOException e) {
+        LOGGER.error("Failed to load the Chinese character table", e);
+      }
+
       for(int i = 0; i < ChineseDiscs.ROWS * ChineseDiscs.COLUMNS; i++) {
+        final int u = i % ChineseDiscs.COLUMNS * spacing;
+        final int v = i / ChineseDiscs.COLUMNS * spacing;
+
+        // Text from the discs uses private codes, the menus use Unicode
         final char chr = (char)(ChineseDiscs.FIRST_CHAR + i);
-        // The text renderer adds a pixel between characters, and expects them to start a pixel lower than they look
-        glyphs.put(chr, new Glyph(chr, i % ChineseDiscs.COLUMNS * spacing, i / ChineseDiscs.COLUMNS * spacing, spacing - 1, spacing - 1, 0, 1, spacing - 1, spacing - 1, true));
+        this.addDiscGlyph(glyphs, chr, u, v);
+
+        final int code = ChineseDiscs.code(i);
+        if(code < characters.length && characters[code] != ChineseDiscs.NO_CHARACTER) {
+          this.addDiscGlyph(glyphs, characters[code], u, v);
+        }
       }
 
       this.discFont = new Font(Path.of(ChineseDiscs.FONT), new I18nText("lod_core.font.invalid.name"), glyphs) {
@@ -104,5 +120,11 @@ public class FontManager {
     }
 
     return this.discFont;
+  }
+
+  private void addDiscGlyph(final Char2ObjectMap<Glyph> glyphs, final char chr, final int u, final int v) {
+    final int size = ChineseDiscs.SPACING - 1;
+    // The text renderer adds a pixel between characters, and expects them to start a pixel lower than they look
+    glyphs.put(chr, new Glyph(chr, u, v, size, size, 0, 1, size, size, true));
   }
 }

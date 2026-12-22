@@ -15,6 +15,7 @@ import legend.game.characters.CharacterData2c;
 import legend.game.characters.UnaryStat;
 import legend.game.characters.VitalsStat;
 import legend.game.combat.types.EnemyDrop;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.EquipItemResult;
 import legend.game.inventory.Equipment;
@@ -1008,7 +1009,7 @@ public final class SItem {
         } else if(currentWidth + charWidth > maxWidth) {
           boolean advanceOverSpace = false;
           for(int backtrack = 0; backtrack < 10; backtrack++) {
-            if(text.charAt(i - backtrack) == ' ') {
+            if(i - backtrack >= startIndex && text.charAt(i - backtrack) == ' ') {
               i -= backtrack;
               advanceOverSpace = true;
               break;
@@ -1409,7 +1410,7 @@ public final class SItem {
     }
 
     final MenuStatus08 menuStatus = menuStatus_800fba7c[statusIndex - 1];
-    renderText(menuStatus.text_00, x, y, menuStatus.colour_04);
+    renderText(ChineseMenus.text(menuStatus.text_00), x, y, menuStatus.colour_04);
 
     //LAB_80107f8c
     return true;

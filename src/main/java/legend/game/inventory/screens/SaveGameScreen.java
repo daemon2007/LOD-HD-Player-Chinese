@@ -2,6 +2,7 @@ package legend.game.inventory.screens;
 
 import legend.core.lang.I18nText;
 import legend.core.lang.RawText;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.screens.controls.Background;
 import legend.game.inventory.screens.controls.BigList;
@@ -70,7 +71,7 @@ public class SaveGameScreen extends MenuScreen {
         return new I18nText("lod_core.ui.save_game.loading");
       }
 
-      return new RawText(savedGame.resultNow().saveName);
+      return new RawText(ChineseMenus.saveName(savedGame.resultNow().saveName));
     }));
 
     this.saveList.setPos(16, 16);

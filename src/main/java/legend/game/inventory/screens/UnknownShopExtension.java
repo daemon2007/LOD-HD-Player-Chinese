@@ -1,5 +1,6 @@
 package legend.game.inventory.screens;
 
+import legend.game.i18n.ChineseMenus;
 import legend.game.types.GameState52c;
 import legend.game.types.Renderable58;
 import legend.game.types.Shop;
@@ -14,7 +15,7 @@ public class UnknownShopExtension extends ShopExtension {
 
   @Override
   public String getName(final ShopScreen.ShopEntry entry) {
-    return "Unknown";
+    return ChineseMenus.text("Unknown");
   }
 
   @Override

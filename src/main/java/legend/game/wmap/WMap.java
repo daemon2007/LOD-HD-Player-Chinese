@@ -29,6 +29,7 @@ import legend.game.EngineStateType;
 import legend.game.EngineStates;
 import legend.game.characters.CharacterData2c;
 import legend.game.combat.encounters.Encounter;
+import legend.game.i18n.ChineseMenus;
 import legend.game.inventory.WhichMenu;
 import legend.game.modding.coremod.CoreEngineStateTypes;
 import legend.game.modding.coremod.CoreMod;
@@ -51,6 +52,7 @@ import legend.game.types.Model124;
 import legend.game.types.Textbox4c;
 import legend.game.types.TextboxState;
 import legend.game.types.TmdAnimationFile;
+import legend.game.unpacker.ChineseDiscs;
 import legend.game.unpacker.FileData;
 import legend.game.unpacker.Loader;
 import legend.lodmod.LodEncounters;
@@ -73,6 +75,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static legend.core.GameEngine.CONFIG;
+import static legend.core.GameEngine.DEFAULT_FONT;
 import static legend.core.GameEngine.DISCORD;
 import static legend.core.GameEngine.EVENTS;
 import static legend.core.GameEngine.GPU;
@@ -834,9 +837,9 @@ public class WMap extends EngineState<WMap> {
   private void initCoolonMovePrompt() {
     if(gameState_800babc8.scriptFlags2_bc.get(0x15a)) {
       this.coolonPromptPopup = new WmapPromptPopup()
-        .setPrompt("Move?")
-        .addOptionText("No")
-        .addOptionText("Yes")
+        .setPrompt(ChineseMenus.text("Move?"))
+        .addOptionText(ChineseMenus.text("No"))
+        .addOptionText(ChineseMenus.text("Yes"))
         .setHighlight(
           WmapPromptPopup.HighlightMode.SELECTOR,
           new WmapMenuTextHighlight40(
@@ -1541,7 +1544,7 @@ public class WMap extends EngineState<WMap> {
         y = GPU.getOffsetY() + wmapDestinationMarkers_800f5a6c[destinationIndex].y_26 - 120;
         modelAndAnimData.mapArrow.render(u, 1, x, y, 100.0f);
 
-        final String placeName = places_800f0234[wmapDestinationMarkers_800f5a6c[destinationIndex].placeIndex_28].name_00;
+        final String placeName = ChineseMenus.text(places_800f0234[wmapDestinationMarkers_800f5a6c[destinationIndex].placeIndex_28].name_00);
         if(placeName != null) {
           //LAB_800d4878
           final int textboxX = wmapDestinationMarkers_800f5a6c[destinationIndex].x_24;
@@ -2959,7 +2962,7 @@ public class WMap extends EngineState<WMap> {
 
       final IntRef widthRef = new IntRef();
       final IntRef linesRef = new IntRef();
-      this.measureText(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c, widthRef, linesRef);
+      this.measureText(ChineseMenus.text(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c), widthRef, linesRef);
       final int width = widthRef.get();
       final int lines = linesRef.get();
 
@@ -2999,7 +3002,7 @@ public class WMap extends EngineState<WMap> {
       textbox.z_0c = 19;
 
       if(this.shouldSetCoolonWarpDestLabelMetrics) {
-        this.coolonWarpDestLabelName = coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c;
+        this.coolonWarpDestLabelName = ChineseMenus.text(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c);
         this.coolonWarpDestLabelX = x;
         this.coolonWarpDestLabelY = y - lines * 7 - 3;
       }
@@ -4141,33 +4144,33 @@ public class WMap extends EngineState<WMap> {
           this.mapTransitionState_800c68a4 = MapTransitionState.MAIN_LOOP_3;
 
           // Build Objs
-          this.wmapLocationPromptPopup = new WmapPromptPopup(Objects.requireNonNull(places_800f0234[placeIndex].name_00), textZ_800bdf00 * 4.0f)
-            .addOptionText("Don't enter");
+          this.wmapLocationPromptPopup = new WmapPromptPopup(ChineseMenus.text(Objects.requireNonNull(places_800f0234[placeIndex].name_00)), textZ_800bdf00 * 4.0f)
+            .addOptionText(ChineseMenus.text("Don't enter"));
 
           if(this.mapState_800c6798.submapCutTo_c8 == 999) { // Going to a different region
             final String dest1 = regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca >>> 4 & 0xffff];
             final String dest2 = regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca & 0xf];
 
             this.wmapLocationPromptPopup
-              .addOptionText(dest1)
-              .addOptionText(dest2);
+              .addOptionText(ChineseMenus.text(dest1))
+              .addOptionText(ChineseMenus.text(dest2));
             this.wmapLocationPromptPopup.setOptionSpacing(18.0f);
             this.wmapLocationPromptPopup.setTranslation(WmapPromptPopup.ObjFields.OPTIONS, 240.0f, 164.0f, textZ_800bdf00 * 4.0f - 2.0f);
           } else {
-            this.wmapLocationPromptPopup.addOptionText("Enter");
+            this.wmapLocationPromptPopup.addOptionText(ChineseMenus.text("Enter"));
           }
 
           final int servicesFlag = places_800f0234[placeIndex].servicesFlag_05;
           int servicesCount = 0;
           for(int i = 0; i < 5; i++) {
             if((servicesFlag & 0x1 << i) != 0) {
-              this.wmapLocationPromptPopup.addAltText(services_800f01cc[i]);
+              this.wmapLocationPromptPopup.addAltText(ChineseMenus.text(services_800f01cc[i]));
               servicesCount++;
             }
           }
 
           if(servicesCount == 0) {
-            this.wmapLocationPromptPopup.addAltText("No facilities");
+            this.wmapLocationPromptPopup.addAltText(ChineseMenus.text("No facilities"));
             this.wmapLocationPromptPopup.setTranslation(WmapPromptPopup.ObjFields.ALT_TEXT, 240.0f, 63.0f, textZ_800bdf00 * 4.0f - 2.0f);
           }
 
@@ -4563,7 +4566,7 @@ public class WMap extends EngineState<WMap> {
       final float y = label.xy_08.y + 104;
       final int place = locations_800f0e34[label.locationIndex_04].placeIndex_02;
 
-      final String placeName = places_800f0234[place].name_00;
+      final String placeName = ChineseMenus.text(places_800f0234[place].name_00);
       if(placeName != null) {
         //LAB_800e70f4
         final IntRef width = new IntRef();
@@ -4621,7 +4624,9 @@ public class WMap extends EngineState<WMap> {
     int longestLineWidth = 0;
     final String[] lines = text.split("\n");
     for(final String line : lines) {
-      longestLineWidth = Math.max(longestLineWidth, line.length());
+      // The box is sized at 9 pixels a character, which is too narrow for Chinese
+      final int characters = ChineseDiscs.enabled() ? (DEFAULT_FONT.lineWidth(line) + 8) / 9 + 1 : line.length();
+      longestLineWidth = Math.max(longestLineWidth, characters);
     }
 
     widthRef.set(longestLineWidth);

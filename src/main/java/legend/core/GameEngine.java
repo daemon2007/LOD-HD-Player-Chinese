@@ -27,6 +27,7 @@ import legend.game.Main;
 import legend.game.Scus94491BpeSegment;
 import legend.game.fmv.Fmv;
 import legend.game.fmv.VideoPlayer;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.ItemIcon;
 import legend.game.inventory.screens.FontOptions;
@@ -191,6 +192,7 @@ public final class GameEngine {
     });
 
     loadLangOverrides(Main.ORIGINAL_LOCALE);
+    LANG_ACCESS.addLangOverrides(ChineseMenus.menus());
 
     final Thread thread = new Thread(() -> {
       try {
@@ -377,6 +379,7 @@ public final class GameEngine {
     LANG_ACCESS.reset();
     LANG_ACCESS.initialize(MODS, locale);
     loadLangOverrides(locale);
+    LANG_ACCESS.addLangOverrides(ChineseMenus.menus());
   }
 
   public static void bootRegistries() {

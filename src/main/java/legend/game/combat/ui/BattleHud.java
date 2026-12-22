@@ -28,6 +28,7 @@ import legend.game.combat.environment.BattleMenuBackgroundUvMetrics04;
 import legend.game.combat.environment.CombatPortraitBorderMetrics0c;
 import legend.game.combat.environment.SpBarBorderMetrics04;
 import legend.game.combat.types.BattleHudStatLabelMetrics0c;
+import legend.game.i18n.ChineseMenus;
 import legend.game.inventory.WhichMenu;
 import legend.game.inventory.screens.BattleOptionsCategoryScreen;
 import legend.game.inventory.screens.FontOptions;
@@ -758,7 +759,7 @@ public class BattleHud {
         String str;
         final Element element;
         if(targetCombatant == -1) {  // Target all
-          str = targeting_800fb36c[menu.targetType_50];
+          str = ChineseMenus.text(targeting_800fb36c[menu.targetType_50]);
           element = LodMod.DIVINE_ELEMENT.get();
         } else {  // Target single
           final BattleEntity27c targetBent;
@@ -819,7 +820,7 @@ public class BattleHud {
               }
 
               //LAB_800f0ec0
-              str = ailments_800fb3a0[statusBit];
+              str = ChineseMenus.text(ailments_800fb3a0[statusBit]);
             }
           }
         }

@@ -4,6 +4,7 @@ import legend.core.lang.I18nText;
 import legend.core.lang.RawText;
 import legend.core.lang.TextComponent;
 import legend.core.platform.input.InputAction;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.WhichMenu;
 import legend.game.inventory.screens.controls.Background;
@@ -475,7 +476,7 @@ public class MainMenuScreen extends MenuScreen {
     this.renderNumber(128, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 0), 3);
     this.renderNumber(152, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 1), 2, 0x1);
     this.renderNumber(170, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 2), 2, 0x1);
-    renderText(chapterNames_80114248[gameState_800babc8.chapterIndex_98], 94, 24, UI_TEXT_CENTERED);
+    renderText(ChineseMenus.text(chapterNames_80114248[gameState_800babc8.chapterIndex_98]), 94, 24, UI_TEXT_CENTERED);
 
     // The retail lines between the buttons are too short, so we just draw more line where the texture ends
     final Matrix4f transforms = new Matrix4f();
@@ -488,7 +489,7 @@ public class MainMenuScreen extends MenuScreen {
       ;
     }
 
-    renderText(currentEngineState_8004dd04.getLocation(gameState_800babc8), 90, 38, UI_TEXT_CENTERED);
+    renderText(ChineseMenus.text(currentEngineState_8004dd04.getLocation(gameState_800babc8)), 90, 38, UI_TEXT_CENTERED);
   }
 
   private void menuEscape() {

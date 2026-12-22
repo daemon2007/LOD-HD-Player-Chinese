@@ -12,6 +12,9 @@ public class Glyph {
   public final int h;
   public final boolean colour;
 
+  /** The font whose image this character is in, if it isn't the one it was looked up in. Only used with the Chinese discs. */
+  public Font source;
+
   int index;
 
   public Glyph(final char chr, final int texU, final int texV, final int texW, final int texH, final int x, final int y, final int w, final int h, final boolean colour) {

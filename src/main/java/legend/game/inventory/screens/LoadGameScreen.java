@@ -2,6 +2,7 @@ package legend.game.inventory.screens;
 
 import legend.core.lang.I18nText;
 import legend.core.lang.RawText;
+import legend.game.i18n.ChineseMenus;
 import legend.game.i18n.I18n;
 import legend.game.inventory.screens.controls.Background;
 import legend.game.inventory.screens.controls.BigList;
@@ -60,7 +61,7 @@ public class LoadGameScreen extends MenuScreen {
         return new I18nText("lod_core.ui.load_game.loading");
       }
 
-      return new RawText(savedGame.resultNow().saveName);
+      return new RawText(ChineseMenus.saveName(savedGame.resultNow().saveName));
     }));
 
     this.saveList.setPos(16, 16);
@@ -135,7 +136,7 @@ public class LoadGameScreen extends MenuScreen {
 
   @Override
   protected void render() {
-    renderText("Load Game", 188, 10, UI_TEXT_CENTERED);
+    renderText(ChineseMenus.text("Load Game"), 188, 10, UI_TEXT_CENTERED);
 
     synchronized(this.saveList) {
       if(this.updateSave) {

@@ -5,7 +5,10 @@ import org.apache.logging.log4j.Logger;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -57,6 +60,9 @@ public final class ChineseDiscs {
   /** Text that comes from the engine rather than the discs (digits, names) keeps its US codes, moved out of the way of the disc's codes */
   private static final int ENGINE_TEXT = 0x9000;
 
+  /** In place of a character for codes that have none */
+  public static final char NO_CHARACTER = '\ufffd';
+
   private static final Set<Integer> reported = ConcurrentHashMap.newKeySet();
 
   public static boolean enabled() {
@@ -81,6 +87,11 @@ public final class ChineseDiscs {
     flags.add(node.fullPath);
     transformations.addNode(node);
     transformations.addNode("lod_engine", new FileData(decompress(bytes(node.data), EXECUTABLE_DATA)));
+  }
+
+  /** The unpacked main program, which has some of the menu text */
+  public static FileData engine(final Path root) throws IOException {
+    return new FileData(decompress(Files.readAllBytes(root.resolve(EXECUTABLES.getFirst())), EXECUTABLE_DATA));
   }
 
   /** The Japanese DRGN1 lacks the US version's empty first file, so every file is numbered one lower */
@@ -289,6 +300,31 @@ public final class ChineseDiscs {
 
   public static int engineTextCode(final int usCode) {
     return usCode < ENGINE_TEXT ? usCode + ENGINE_TEXT : usCode;
+  }
+
+  /** The code of the nth character cell in the font image */
+  public static int code(final int cell) {
+    return cell / COLUMNS * CODES_PER_ROW + cell % COLUMNS;
+  }
+
+  /** The character that each code on the discs stands for */
+  public static char[] characters() throws IOException {
+    final char[] characters = new char[LAST_CODE];
+    Arrays.fill(characters, NO_CHARACTER);
+
+    try(final BufferedReader reader = new BufferedReader(new InputStreamReader(ChineseDiscs.class.getResourceAsStream("/chinese/characters.txt"), StandardCharsets.UTF_8))) {
+      for(int row = 0; row < ROWS; row++) {
+        final String line = reader.readLine();
+
+        if(line == null || line.length() != COLUMNS) {
+          throw new IOException("Bad character table row " + row);
+        }
+
+        line.getChars(0, COLUMNS, characters, row * CODES_PER_ROW);
+      }
+    }
+
+    return characters;
   }
 
   public static char toChar(final int code) {

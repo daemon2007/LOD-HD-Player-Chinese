@@ -10,7 +10,6 @@ import legend.core.renderer.QuadBuilder;
 import legend.core.renderer.QueuedModelStandard;
 import legend.core.renderer.Texture;
 
-import javax.annotation.Nullable;
 import java.nio.file.Path;
 
 import static legend.core.GameEngine.RENDERER;
@@ -19,9 +18,6 @@ public class Font {
   public final Path path;
   public final TextComponent name;
   private final Char2ObjectMap<Glyph> glyphs;
-  /** Draws characters this font doesn't have. Only used with the Chinese discs. */
-  @Nullable
-  private Font fallback;
 
   private Texture texture;
   private Obj obj;
@@ -32,15 +28,12 @@ public class Font {
     this.glyphs = glyphs;
   }
 
-  Font fallback(final Font fallback) {
-    this.fallback = fallback;
-    return this;
-  }
-
-  @Nullable
-  private Glyph glyph(final char chr) {
-    final Glyph glyph = this.glyphs.get(chr);
-    return glyph != null || this.fallback == null ? glyph : this.fallback.glyphs.get(chr);
+  /** Adds the characters this font doesn't have. They're still drawn from the other font's image. */
+  void addMissing(final Font other) {
+    for(final Glyph glyph : other.glyphs.values()) {
+      glyph.source = other;
+      this.glyphs.putIfAbsent(glyph.chr, glyph);
+    }
   }
 
   protected Path imagePath(final String fontName) {
@@ -58,6 +51,10 @@ public class Font {
       final QuadBuilder builder = new QuadBuilder("Font " + this.name);
 
       for(final Glyph glyph : this.glyphs.values()) {
+        if(glyph.source != null && glyph.source != this) {
+          continue;
+        }
+
         glyph.index = builder.currentQuadIndex();
 
         builder
@@ -76,12 +73,12 @@ public class Font {
   }
 
   public QueuedModelStandard queueChar(final char chr, final MV transforms) {
-    if(this.fallback != null && !this.glyphs.containsKey(chr) && this.fallback.glyphs.containsKey(chr)) {
-      this.fallback.init();
-      return this.fallback.queueChar(chr, transforms);
-    }
-
     final Glyph glyph = this.glyphs.get(chr);
+
+    if(glyph != null && glyph.source != null && glyph.source != this) {
+      glyph.source.init();
+      return glyph.source.queueChar(chr, transforms);
+    }
 
     if(glyph == null) {
       final MV mv = new MV(transforms);
@@ -98,12 +95,12 @@ public class Font {
   }
 
   public boolean usesColour(final char chr) {
-    final Glyph glyph = this.glyph(chr);
+    final Glyph glyph = this.glyphs.get(chr);
     return glyph != null && glyph.colour;
   }
 
   public int charWidth(final char chr) {
-    final Glyph glyph = this.glyph(chr);
+    final Glyph glyph = this.glyphs.get(chr);
     return glyph == null ? 8 : glyph.w;
   }
 
@@ -122,7 +119,7 @@ public class Font {
         break;
       }
 
-      final Glyph glyph = this.glyph(c);
+      final Glyph glyph = this.glyphs.get(c);
 
       if(glyph != null) {
         width += glyph.w;
