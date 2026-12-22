@@ -10,7 +10,7 @@
 -call 371, stor[0], stor[9], 0x0
 -or stor[8], var[128 + stor[9]][7]
 +call 497, null, reg[10]
-+jmp_cmp ==, 0, stor[10], inl[:LABEL_77]
++jmp_cmp ==, 0x0, reg[10], inl[:LABEL_77]
  mov 0x0, stor[8]
  mov 0x1e, stor[9]
  mov 0x0, stor[10]

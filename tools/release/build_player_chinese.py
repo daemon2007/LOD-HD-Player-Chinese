@@ -20,7 +20,9 @@ from stage_player_v016 import build_jar
 
 BASE_SHA = '3e7325ae4a7d9e33348c3888e6eef8d2f51d7ebdc7baa230e4b9b1dfd8f5bfc0'
 BASE_RELEASE = 'sc-hd-player-v0.1.8-beta'
-VERSION = '0.0.1-beta'
+VERSION = '0.0.2-beta'
+# Setup takes these from the player's own Severed Chains 3.0.0 folder.
+HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
 NAME = 'sc-hd-player-chinese'
 MANAGER_CHANGES = (
     ("'LOD HD Player'),", "'LOD HD Player Chinese'),", 1),
@@ -30,6 +32,21 @@ MANAGER_CHANGES = (
     # The discs usually sit in a folder each.
     ("-LiteralPath $folderPath -File -Filter '*.bin'", "-LiteralPath $folderPath -File -Recurse -Filter '*.bin'", 1),
     ('$Index.runtime_lock_sha256 @Mode', '$Index.runtime_lock_sha256 -ChineseDiscs @Mode', 1),
+    # An uninstalled normal Player keeps its saves, so its folder must not be reused, and the other way round.
+    ("'sc-hd-player-uninstalled-v1'", "'sc-hd-player-chinese-uninstalled-v1'", 1),
+    ('  if ($identity -cne $uninstalledIdentity) { [void]',
+     "  if ($identity -cnotmatch '^sc-hd-player-chinese-') { throw 'This folder belongs to the normal LOD HD Player. Choose another folder.' }\n"
+     '  if ($identity -cne $uninstalledIdentity) { [void]', 1),
+    # Refuse other data before anything is installed.
+    ("-cne '5') { throw 'An extraction version-5 files folder is required.' }\n",
+     "-cne '5') { throw 'An extraction version-5 files folder is required.' }\n"
+     "      if (!(Test-ChineseFiles $RetailFiles)) { throw 'These files are not from the Chinese discs. Choose your four BIN images instead.' }\n", 1),
+    (".Trim() -ceq '5'\n", ".Trim() -ceq '5' -and (Test-ChineseFiles $suggestedFiles)\n", 1),
+    ('function Initialize-PlayerSetup(',
+     "function Test-ChineseFiles([string]$Files) {\n"
+     "  $region = Join-Path $Files 'disc-region'\n"
+     "  return [IO.File]::Exists($region) -and [IO.File]::ReadAllText($region).Trim() -ceq 'scps-10119-zh-v1'\n"
+     "}\n\nfunction Initialize-PlayerSetup(", 1),
     # Saves and updates belong to the normal Player.
     ('      if (!$receipt) { Import-LegacySaves $root $control }\n', '', 1),
     ("    'Update' {\n", "    'Update' {\n      throw 'This experimental package has no updates.'\n", 1),
@@ -83,7 +100,10 @@ def build(jdk, base_path, output):
                                         title='LOD-HD-Player-Chinese', readme='CHINESE-README.md', edit=edit_manager)
     (output / 'latest.json').unlink()  # Never offered as an update.
     source = output / f'LOD-HD-Player-Chinese-v{VERSION}-engine-source.zip'
-    subprocess.run(['git', '-C', str(REPO), 'archive', '--format=zip', f'--output={source.resolve()}', commit], check=True)
+    subprocess.run(['git', '-C', str(REPO), 'archive', '--format=zip', f'--output={source.resolve()}', commit,
+                    '--', '.', *(f':(exclude){path}' for path in HELD)], check=True)
+    with zipfile.ZipFile(source) as archive:
+        require(not set(HELD) & set(archive.namelist()), 'The source ZIP contains files that are not ours to share')
     (output / 'SHA256SUMS.txt').write_text(''.join(f'{sha(path)}  {path.name}\n' for path in (package, source)),
                                            encoding='ascii', newline='\n')
     return package

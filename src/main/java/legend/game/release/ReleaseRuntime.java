@@ -84,7 +84,7 @@ public final class ReleaseRuntime {
       final Path correctionsOverride = contributorCorrections != null && !contributorCorrections.isBlank()
           ? Path.of(contributorCorrections) : null;
       final Prepared prepared = prepare(decodePath(args[0]), state, decodePath(args[2]), hd, hd && play && !contributor,
-          hd && play && contributor ? correctionsOverride : null, hd && play && contributor);
+          hd && play && contributor ? correctionsOverride : null, hd && play && contributor, !play);
       System.out.printf("%s | %s | profile=%s | paths=%d | verification_ms=%d | hdProperties=%d%n",
           LABEL, args[3], prepared.nativeProfile().sha256(), prepared.nativeProfile().files(),
           prepared.nativeProfile().millis(), prepared.properties().size());
@@ -111,11 +111,12 @@ public final class ReleaseRuntime {
   }
 
   static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd) throws IOException {
-    return prepare(packagePath, statePath, nativePath, hd, false, null, false);
+    return prepare(packagePath, statePath, nativePath, hd, false, null, false, true);
   }
 
   private static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd,
-                                  final boolean discoverCorrections, final Path correctionsOverride, final boolean contributor) throws IOException {
+                                  final boolean discoverCorrections, final Path correctionsOverride, final boolean contributor,
+                                  final boolean verifyOnly) throws IOException {
     final Path root = ReleaseFiles.directory(packagePath);
     final Path state = ReleaseFiles.directory(statePath);
     final Path nativeRoot = ReleaseFiles.directory(nativePath);
@@ -139,7 +140,7 @@ public final class ReleaseRuntime {
     }
     System.out.println("Verifying original game resources... This can take several minutes.");
     final RetailNativeProfile.Result result = ChineseDiscs.enabled()
-        ? ChineseNativeData.verify(nativeRoot)
+        ? ChineseNativeData.verify(nativeRoot, verifyOnly)
         : new RetailNativeProfile(resource(PROFILE)).verify(nativeRoot, System.out::println);
     if(hd) {
       System.out.println("Preparing HD runtime assets...");

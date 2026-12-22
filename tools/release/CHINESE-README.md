@@ -20,7 +20,7 @@
 5. 输入 `2`，然后输入存放四张光盘镜像的文件夹路径（可以在子文件夹里）。/ Enter `2`, then the folder that holds the four images (subfolders are fine).
 6. 直接按回车使用默认的解压位置，然后等待几分钟。/ Press Enter for the default extraction folder, then wait a few minutes.
 
-默认安装到 `%LOCALAPPDATA%\LOD HD Player Chinese`，与普通版互不影响。/ It installs to that folder and doesn't touch the normal Player.
+默认安装到 `%LOCALAPPDATA%\LOD HD Player Chinese`，与普通版互不影响。如果选择普通版的文件夹，安装程序会拒绝。/ It installs to that folder and doesn't touch the normal Player. Setup refuses to use a normal Player folder.
 
 ## 开始游戏 / Play
 
@@ -36,6 +36,6 @@
 
 ## 致谢 / Credits
 
-中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。本版本的源代码随附在 `engine-source.zip` 中。
+中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。本版本的源代码随附在 `engine-source.zip` 中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
 
-Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The source for this build is in the accompanying `engine-source.zip`.
+Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The source for this build is in the accompanying `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.

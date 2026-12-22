@@ -48,7 +48,7 @@ public final class ReleaseExtraction {
     require(Files.readString(files.resolve("version")).strip().equals("5"), "Unpacker did not complete extraction version 5");
     new ScriptPatcher(Path.of("patches"), Path.of("files"), Path.of("files/patches/cache"), Path.of("files/patches/backups")).apply();
     if(ChineseDiscs.enabled()) {
-      final var result = ChineseNativeData.verify(files);
+      final var result = ChineseNativeData.verify(files, true);
       System.out.printf("Fresh Chinese-disc setup paths=%d bytes=%d%n", result.files(), result.bytes());
       return;
     }

@@ -33,6 +33,8 @@ final class RetailNativeProfile {
   static final String DART_SHA = "c8b7ebc75104ccc9fe00f38f51a044b90bdf45fff33d41980f520a41754e30be";
   private static final Set<String> EXCLUDED = Set.of("characters/dart/models/combat.zip", "characters/dart/textures/combat.zip");
   private static final String EXECUTABLE_SHA = "6d4ef81b653878b6d52b172025a47c80fb83ab76e3ca642ce0c6272c57ad2a2b";
+  /** For audio with no reference copy: every page still has to be intact, in order and end the stream */
+  static final int ANY_PAGES = -1;
   private static final int[] CRC_TABLE = crcTable();
   private final JsonObject expectedTree;
   private final Map<String, Ogg> audio = new HashMap<>();
@@ -223,7 +225,7 @@ final class RetailNativeProfile {
       check.page(pages, fields.getLong(6), lacing, packet);
       pages++;
     }
-    require(pages != 0 && eos && pages == expectedPages, "Unexpected Ogg page count or missing final flag");
+    require(pages != 0 && eos && (expectedPages == ANY_PAGES || pages == expectedPages), "Unexpected Ogg page count or missing final flag");
     return HexFormat.of().formatHex(digest.digest());
   }
 

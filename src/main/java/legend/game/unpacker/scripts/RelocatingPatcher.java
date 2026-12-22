@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 /**
  * Applies a unified diff written for a US script to the Chinese version of that script, where the same code can be on different lines
  * and have differently-numbered labels. Every line still has to match once labels are paired up, and there has to be exactly one way to
- * place all of the patch's sections in order. Text and textbox sizes may differ in lines that are only there to find the place.
+ * place all of the patch's sections in order. Text and textbox sizes may differ in lines that are only there to find the place. New
+ * blocks at the end of a script are the exception: they go at the end whatever comes before them, if nothing can run into them.
  */
 final class RelocatingPatcher {
   private RelocatingPatcher() { }
@@ -25,8 +26,10 @@ final class RelocatingPatcher {
 
   /** Text that a patch only uses to find its place. The Chinese text is kept. */
   private static final String ANY_TEXT = "data str[*]";
-  /** Creates a textbox. The parameters after its position are the size, which follows the text, and the text itself. */
-  private static final Pattern TEXTBOX = Pattern.compile("^(call 200(?:, [^,]+){4}), .*");
+  /** Creates a textbox. The two parameters after its position are the size, which follows the text. The last is the text itself. */
+  private static final Pattern TEXTBOX = Pattern.compile("^(call 200(?:, [^,]+){4}), [^,]+, [^,]+, (.+)$");
+  /** Nothing after these lines runs unless something jumps to it */
+  private static final Pattern STOPS = Pattern.compile("^(?:data|rel|jmp) .*|^(?:return|consume|rewind|deallocate)$");
 
   private record Hunk(int line, List<String> lines) {
     /** Diffs show what follows a change, unless nothing does */
@@ -42,9 +45,13 @@ final class RelocatingPatcher {
         }
 
         final Matcher textbox = TEXTBOX.matcher(line.substring(1));
-        return line.startsWith(" ") && textbox.matches() ? textbox.group(1) + ", *" : line.substring(1);
+        return line.startsWith(" ") && textbox.matches() ? sizeless(textbox) : line.substring(1);
       }).toList();
     }
+  }
+
+  private static String sizeless(final Matcher textbox) {
+    return textbox.group(1) + ", *, *, " + textbox.group(2);
   }
 
   static List<String> apply(final List<String> source, final List<String> patch) throws IOException {
@@ -95,7 +102,7 @@ final class RelocatingPatcher {
 
   private record Placement(int[] positions, Map<String, String> labels) { }
 
-  /** Finds the ways to place every section in order, stopping at two. A section that matches exactly where the patch expects it goes there. */
+  /** Finds the ways to place every section in order, stopping at two */
   private static void place(final List<String> source, final List<Hunk> hunks, final int[] positions, final int index, final int from, final Map<String, String> labels, final List<Placement> placements, final int[] furthest) {
     if(index == positions.length) {
       placements.add(new Placement(positions.clone(), labels));
@@ -106,17 +113,12 @@ final class RelocatingPatcher {
     final List<String> before = hunks.get(index).before();
 
     if(before.isEmpty()) {
+      if(!canAddToEnd(source, hunks.get(index))) {
+        return;
+      }
+
       positions[index] = source.size();
       place(source, hunks, positions, index + 1, source.size(), labels, placements, furthest);
-      return;
-    }
-
-    final int expected = hunks.get(index).line - 1;
-    final Map<String, String> exact = expected >= from ? match(source, expected, before, labels) : null;
-
-    if(exact != null && isIdentity(exact)) {
-      positions[index] = expected;
-      place(source, hunks, positions, index + 1, expected + before.size(), exact, placements, furthest);
       return;
     }
 
@@ -128,6 +130,12 @@ final class RelocatingPatcher {
         place(source, hunks, positions, index + 1, position + before.size(), candidate, placements, furthest);
       }
     }
+  }
+
+  /** The new lines have to be their own block, and the script mustn't be able to run into them */
+  private static boolean canAddToEnd(final List<String> source, final Hunk hunk) {
+    final String first = hunk.lines.stream().map(line -> line.substring(1)).filter(line -> !line.isBlank()).findFirst().orElse("");
+    return (first.endsWith(":") || first.startsWith("#include ")) && !source.isEmpty() && STOPS.matcher(source.getLast()).matches();
   }
 
   private static List<Hunk> parse(final List<String> patch) throws IOException {
@@ -174,17 +182,21 @@ final class RelocatingPatcher {
         continue;
       }
 
-      if(expected.endsWith(", *") && actual.startsWith(expected.substring(0, expected.length() - 1))) {
-        continue;
-      }
+      final Matcher textbox = TEXTBOX.matcher(actual);
+      final String comparable = expected.contains(", *, *, ") && textbox.matches() ? sizeless(textbox) : actual;
 
-      if(!LABEL.matcher(expected).replaceAll("@").equals(LABEL.matcher(actual).replaceAll("@"))) {
+      if(!LABEL.matcher(expected).replaceAll("@").equals(LABEL.matcher(comparable).replaceAll("@"))) {
         return null;
       }
 
       final Matcher us = LABEL.matcher(expected);
-      final Matcher cn = LABEL.matcher(actual);
+      final Matcher cn = LABEL.matcher(comparable);
       while(us.find() && cn.find()) {
+        // Code, jump tables and pointer tables can't stand in for each other
+        if(!kind(us.group()).equals(kind(cn.group()))) {
+          return null;
+        }
+
         final String oldCn = pairs.putIfAbsent(us.group(), cn.group());
         final String oldUs = reverse.putIfAbsent(cn.group(), us.group());
 
@@ -195,6 +207,10 @@ final class RelocatingPatcher {
     }
 
     return pairs;
+  }
+
+  private static String kind(final String label) {
+    return label.substring(0, label.indexOf('_'));
   }
 
   /** US characters mean something else on the Chinese discs. Text inside angle brackets is a control code. */
