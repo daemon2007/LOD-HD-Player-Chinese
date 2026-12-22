@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 /**
  * Applies a unified diff written for a US script to the Chinese version of that script, where the same code can be on different lines
- * and have differently-numbered labels. Every context line still has to match once labels are paired up, in exactly one place.
+ * and have differently-numbered labels. Every line still has to match once labels are paired up, and there has to be exactly one way to
+ * place all of the patch's sections in order. Text and textbox sizes may differ in lines that are only there to find the place.
  */
 final class RelocatingPatcher {
   private RelocatingPatcher() { }
@@ -24,52 +25,44 @@ final class RelocatingPatcher {
 
   /** Text that a patch only uses to find its place. The Chinese text is kept. */
   private static final String ANY_TEXT = "data str[*]";
+  /** Creates a textbox. The parameters after its position are the size, which follows the text, and the text itself. */
+  private static final Pattern TEXTBOX = Pattern.compile("^(call 200(?:, [^,]+){4}), .*");
 
   private record Hunk(int line, List<String> lines) {
+    /** Diffs show what follows a change, unless nothing does */
+    boolean addsToEnd() {
+      final int firstAdded = this.lines.stream().map(line -> line.charAt(0)).toList().indexOf('+');
+      return firstAdded > 0 && this.lines.stream().limit(firstAdded).allMatch(line -> line.startsWith(" ")) && this.lines.stream().skip(firstAdded).allMatch(line -> line.startsWith("+"));
+    }
+
     List<String> before() {
-      return this.lines.stream().filter(line -> !line.startsWith("+")).map(line -> line.startsWith(" data str[") ? ANY_TEXT : line.substring(1)).toList();
+      return this.lines.stream().filter(line -> !line.startsWith("+")).map(line -> {
+        if(line.startsWith(" data str[")) {
+          return ANY_TEXT;
+        }
+
+        final Matcher textbox = TEXTBOX.matcher(line.substring(1));
+        return line.startsWith(" ") && textbox.matches() ? textbox.group(1) + ", *" : line.substring(1);
+      }).toList();
     }
   }
 
   static List<String> apply(final List<String> source, final List<String> patch) throws IOException {
     final List<Hunk> hunks = parse(patch);
-    final Map<String, String> labels = new HashMap<>();
-    final int[] positions = new int[hunks.size()];
+    final List<Placement> placements = new ArrayList<>();
+    final int[] furthest = {0};
+    place(source, hunks, new int[hunks.size()], 0, 0, new HashMap<>(), placements, furthest);
 
-    int from = 0;
-    for(int i = 0; i < positions.length; i++) {
-      final List<String> before = hunks.get(i).before();
-      int found = -1;
-      Map<String, String> foundLabels = null;
-
-      final int expected = hunks.get(i).line - 1;
-      final Map<String, String> exact = expected >= from ? match(source, expected, before, labels) : null;
-      if(exact != null && isIdentity(exact)) {
-        found = expected;
-        foundLabels = exact;
-      } else {
-        for(int position = from; position <= source.size() - before.size(); position++) {
-          final Map<String, String> candidate = match(source, position, before, labels);
-
-          if(candidate != null) {
-            if(found != -1) {
-              throw new IOException("section " + (i + 1) + " fits in more than one place");
-            }
-
-            found = position;
-            foundLabels = candidate;
-          }
-        }
-      }
-
-      if(found == -1) {
-        throw new IOException("section " + (i + 1) + " doesn't fit");
-      }
-
-      labels.putAll(foundLabels);
-      positions[i] = found;
-      from = found + before.size();
+    if(placements.isEmpty()) {
+      throw new IOException("section " + (furthest[0] + 1) + " doesn't fit");
     }
+
+    if(placements.size() > 1) {
+      throw new IOException("fits in more than one place");
+    }
+
+    final int[] positions = placements.getFirst().positions;
+    final Map<String, String> labels = placements.getFirst().labels;
 
     final boolean relabelled = !isIdentity(labels);
     final Set<String> added = new HashSet<>();
@@ -100,6 +93,43 @@ final class RelocatingPatcher {
     return out;
   }
 
+  private record Placement(int[] positions, Map<String, String> labels) { }
+
+  /** Finds the ways to place every section in order, stopping at two. A section that matches exactly where the patch expects it goes there. */
+  private static void place(final List<String> source, final List<Hunk> hunks, final int[] positions, final int index, final int from, final Map<String, String> labels, final List<Placement> placements, final int[] furthest) {
+    if(index == positions.length) {
+      placements.add(new Placement(positions.clone(), labels));
+      return;
+    }
+
+    furthest[0] = Math.max(furthest[0], index);
+    final List<String> before = hunks.get(index).before();
+
+    if(before.isEmpty()) {
+      positions[index] = source.size();
+      place(source, hunks, positions, index + 1, source.size(), labels, placements, furthest);
+      return;
+    }
+
+    final int expected = hunks.get(index).line - 1;
+    final Map<String, String> exact = expected >= from ? match(source, expected, before, labels) : null;
+
+    if(exact != null && isIdentity(exact)) {
+      positions[index] = expected;
+      place(source, hunks, positions, index + 1, expected + before.size(), exact, placements, furthest);
+      return;
+    }
+
+    for(int position = from; position <= source.size() - before.size() && placements.size() < 2; position++) {
+      final Map<String, String> candidate = match(source, position, before, labels);
+
+      if(candidate != null) {
+        positions[index] = position;
+        place(source, hunks, positions, index + 1, position + before.size(), candidate, placements, furthest);
+      }
+    }
+  }
+
   private static List<Hunk> parse(final List<String> patch) throws IOException {
     final List<Hunk> hunks = new ArrayList<>();
 
@@ -108,10 +138,15 @@ final class RelocatingPatcher {
 
       if(matcher.matches()) {
         hunks.add(new Hunk(Integer.parseInt(matcher.group(1)), new ArrayList<>()));
-      } else if(!hunks.isEmpty() && !line.startsWith("\\")) {
+      } else if(!hunks.isEmpty() && !line.startsWith("\\") && !line.startsWith("#") && !line.startsWith(" #") && !line.startsWith("-#")) {
         // Some editors strip the space from empty context lines
         hunks.getLast().lines.add(line.isEmpty() ? " " : line);
       }
+    }
+
+    if(!hunks.isEmpty() && hunks.getLast().addsToEnd()) {
+      // The end of the script is easy to find, and it's usually text, so what comes before doesn't need to match
+      hunks.getLast().lines.removeIf(line -> !line.startsWith("+"));
     }
 
     if(hunks.isEmpty()) {
@@ -136,6 +171,10 @@ final class RelocatingPatcher {
       final String actual = source.get(position + i);
 
       if(expected.equals(ANY_TEXT) && actual.startsWith("data str[")) {
+        continue;
+      }
+
+      if(expected.endsWith(", *") && actual.startsWith(expected.substring(0, expected.length() - 1))) {
         continue;
       }
 

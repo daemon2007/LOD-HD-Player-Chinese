@@ -17,6 +17,7 @@ import org.legendofdragoon.scripting.tokens.Script;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -230,9 +231,9 @@ public class ScriptPatcher {
   }
 
   public void patchFile(final Path sourceFile, final Path backupFile, final Path patchFile) throws IOException, PatchFailedException {
-    final List<String> patchLines = Files.readAllLines(patchFile);
+    final List<String> patchLines = Files.readAllLines(this.discVersion(patchFile));
 
-    final Path configPath = this.resolvePatchConfigPath(patchFile);
+    final Path configPath = this.discVersion(this.resolvePatchConfigPath(patchFile));
     final IntList branchList = new IntArrayList();
     final Int2IntMap tableLengths = new Int2IntOpenHashMap();
 
@@ -290,6 +291,25 @@ public class ScriptPatcher {
 
   private byte[] recompile(final String name, final String patched) {
     return SCRIPTS.assemble(name, patched);
+  }
+
+  /** A few patches have their own version for the Chinese discs */
+  private Path discVersion(final Path file) throws IOException {
+    if(!ChineseDiscs.enabled()) {
+      return file;
+    }
+
+    final String name = "/legend/game/unpacker/chinese/" + this.patchesDir.relativize(file).toString().replace('\\', '/');
+    try(final InputStream resource = ScriptPatcher.class.getResourceAsStream(name)) {
+      if(resource == null) {
+        return file;
+      }
+
+      final Path copy = Files.createTempFile("script-patch", null);
+      copy.toFile().deleteOnExit();
+      Files.copy(resource, copy, StandardCopyOption.REPLACE_EXISTING);
+      return copy;
+    }
   }
 
   public String resolvePatchConfigName(final String diffName) {
