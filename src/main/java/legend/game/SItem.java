@@ -1716,7 +1716,8 @@ public final class SItem {
 
         if(messageBox.text_00 != null) {
           final int textHeight = Font.LINE_HEIGHT;
-          final int textOffset = messageBox.text_00.length * textHeight / 2;
+          // Rounded up so that yes/no are where MessageBoxScreen expects them
+          final int textOffset = (messageBox.text_00.length * textHeight + 1) / 2;
           y -= textOffset;
 
           for(final String line : messageBox.text_00) {

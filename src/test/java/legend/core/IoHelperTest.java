@@ -16,6 +16,15 @@ class IoHelperTest {
   }
 
   @Test
+  void spacesAroundANameDoNotMakeItDifferent() {
+    final String expected = IoHelper.slugName("测试", true);
+    assertEquals(expected, IoHelper.slugName("测试 ", true));
+    assertEquals(expected, IoHelper.slugName(" 测试", true));
+    assertEquals(expected, IoHelper.slugName("　测试　", true));
+    assertNotEquals(expected, IoHelper.slugName("测 试", true));
+  }
+
+  @Test
   void otherNamesAreUnchanged() {
     assertEquals("seles_3", IoHelper.slugName("Seles 3", true));
     assertEquals("seles_3", IoHelper.slugName("Seles 3", false));

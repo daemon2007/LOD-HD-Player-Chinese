@@ -135,7 +135,7 @@ public final class ChineseMenus {
     }
   }
 
-  private static String decode(final FileData file, final int start, final char[] characters) throws IOException {
+  static String decode(final FileData file, final int start, final char[] characters) throws IOException {
     final StringBuilder out = new StringBuilder();
 
     for(int i = 0; i < MAX_LENGTH; i++) {
@@ -165,7 +165,7 @@ public final class ChineseMenus {
 
     for(int start = 0; start < text.length(); ) {
       int end = start + 1;
-      while(end < text.length() && (latin(text.charAt(end - 1)) && latin(text.charAt(end)) || NOT_AT_LINE_START.indexOf(text.charAt(end)) != -1)) {
+      while(text.charAt(start) != '\n' && end < text.length() && (latin(text.charAt(end - 1)) && latin(text.charAt(end)) || NOT_AT_LINE_START.indexOf(text.charAt(end)) != -1)) {
         end++;
       }
 
