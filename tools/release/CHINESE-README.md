@@ -4,11 +4,11 @@
 
 Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD Player: HD characters, optional 4K backgrounds and Chinese menus.
 
-- **这是非官方的测试版。**它与索尼、Severed Chains 和汉化组都没有关系，请不要向他们报告问题，请到下载本程序的地方反馈。/ **This is an unofficial beta.** It isn't connected with Sony, Severed Chains or the translators. Please don't report its problems to them, but where you downloaded it.
-- **需要你自己的四张中文光盘镜像。**这里不包含游戏数据，也不提供下载链接。/ **You need your own four Chinese disc images.** No game files are included or linked here.
+- **这是非官方的测试版**。它与索尼、Severed Chains 和汉化组都没有关系，请不要向他们报告问题，请到下载本程序的地方反馈。/ **This is an unofficial beta.** It isn't connected with Sony, Severed Chains or the translators. Please don't report its problems to them, but where you downloaded it.
+- **需要你自己的四张中文光盘镜像**。这里不包含游戏数据，也不提供下载链接。/ **You need your own four Chinese disc images.** No game files are included or linked here.
 - **没有自动更新。**/ **There are no automatic updates.**
-- **与英文版是两个独立的程序。**即使版本号相同，也不能互相更新或共用存档。/ **It is separate from the English version.** Even with the same version number, one can't update the other, and saves aren't shared.
-- **没有从头到尾通关测试过。**请经常存档，并看看下面的“测试情况”。/ **Nobody has played it from start to finish.** Save often, and see "What has been tested" below.
+- **与英文版是两个独立的程序**。即使版本号相同，也不能互相更新或共用存档。/ **It is separate from the English version.** Even with the same version number, one can't update the other, and saves aren't shared.
+- **没有从头到尾通关测试过**。请经常存档，并看看下面的“测试情况”。/ **Nobody has played it from start to finish.** Save often, and see "What has been tested" below.
 
 ## 需要准备 / What you need
 
@@ -25,9 +25,9 @@ Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD
 4. 安装程序会在下载文件夹、桌面、文档、它自己旁边，以及各硬盘上名字和游戏有关的文件夹里，查找 Severed Chains 3.0.0、Java 25 和四张光盘镜像。找不到时会请你输入文件夹。/ Setup looks for Severed Chains 3.0.0, Java 25 and the four disc images in Downloads, Desktop, Documents, beside itself, and in folders on your drives with game-related names. If something isn't found, it asks for the folder.
 5. 检查显示的内容，按回车开始。解包大约需要 5 到 15 分钟，请不要关闭窗口。/ Check what it shows and press Enter. Unpacking takes about 5 to 15 minutes. Don't close the window.
 
-**Windows 的警告：**这些文件没有数字签名，所以 Windows 可能会显示“Windows 已保护你的电脑”。请点“更多信息”，再点“仍要运行”。如果显示的是“无法验证发布者”，请点“运行”。只有从本项目的发布页面下载的文件才这样做。不需要关闭 Windows 的任何保护功能。/ **Windows warnings:** the files are unsigned, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. If it says the publisher could not be verified, click **Run**. Only do this for a download from this project's own release page. You don't need to turn off any Windows protection.
+**Windows 的警告**：这些文件没有数字签名，所以 Windows 可能会显示“Windows 已保护你的电脑”。请点“更多信息”，再点“仍要运行”。如果显示的是“无法验证发布者”，请点“运行”。只有从本项目的发布页面下载的文件才这样做。不需要关闭 Windows 的任何保护功能。/ **Windows warnings:** the files are unsigned, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. If it says the publisher could not be verified, click **Run**. Only do this for a download from this project's own release page. You don't need to turn off any Windows protection.
 
-**安装后请保留 Severed Chains 3.0.0 和 Java 25 的文件夹。**游戏要用这个 Java，卸载后重新安装时两个都需要。/ **Keep the Severed Chains 3.0.0 and Java 25 folders after installing.** The game uses that Java, and you need both if you uninstall and install again.
+**安装后请保留 Severed Chains 3.0.0 和 Java 25 的文件夹**。游戏要用这个 Java，卸载后重新安装时两个都需要。/ **Keep the Severed Chains 3.0.0 and Java 25 folders after installing.** The game uses that Java, and you need both if you uninstall and install again.
 
 输入 `Q` 可以取消。安装程序不会自己下载任何东西。/ Enter `Q` to cancel. Setup never downloads anything by itself.
 
@@ -39,7 +39,7 @@ Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD
 
 ## 更新旧版 / Updating an older build
 
-**不要先卸载。**不需要光盘镜像，存档会保留。/ **Don't uninstall first.** You don't need the disc images, and your saves are kept.
+**不要先卸载**。不需要光盘镜像，存档会保留。/ **Don't uninstall first.** You don't need the disc images, and your saves are kept.
 
 1. 关闭游戏。/ Close the game.
 2. 把新的压缩包全部解压到一个新文件夹，双击里面的 `Setup`。/ Extract the whole new ZIP to a new folder and double-click `Setup` in it.
@@ -69,9 +69,9 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 
 ## 修复 / Fixing problems
 
-**安装时解包失败：**请先再运行一次 `Setup`，它会重新解包。这不一定是光盘的问题；如果第二次还是失败，再检查光盘镜像。没解包完的文件夹可以删除：安装程序会显示它的位置，它和安装文件夹在同一个地方，名字以 `.hd-extraction-` 开头。请在 `Setup` 没有运行时删除，不要删除名字以 `Retail Data` 结尾的文件夹，那是解包好的游戏数据。/ **Unpacking failed during Setup:** run `Setup` again first. It starts the unpacking over. Your discs may be fine; check the disc images only if it fails a second time. You can delete the unfinished folder: Setup shows where it is, next to the install folder, and its name starts with `.hd-extraction-`. Delete it while `Setup` isn't running. Don't delete the folder ending in `Retail Data`, which is your finished game data.
+**安装时解包失败**：请先再运行一次 `Setup`，它会重新解包。这不一定是光盘的问题；如果第二次还是失败，再检查光盘镜像。没解包完的文件夹可以删除：安装程序会显示它的位置，它和安装文件夹在同一个地方，名字以 `.hd-extraction-` 开头。请在 `Setup` 没有运行时删除，不要删除名字以 `Retail Data` 结尾的文件夹，那是解包好的游戏数据。/ **Unpacking failed during Setup:** run `Setup` again first. It starts the unpacking over. Your discs may be fine; check the disc images only if it fails a second time. You can delete the unfinished folder: Setup shows where it is, next to the install folder, and its name starts with `.hd-extraction-`. Delete it while `Setup` isn't running. Don't delete the folder ending in `Retail Data`, which is your finished game data.
 
-**提示游戏数据缺失或损坏：**运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ **It says game data is missing or damaged:** run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
+**提示游戏数据缺失或损坏**：运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ **It says game data is missing or damaged:** run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
 
 出错时窗口会显示记录文件的位置。反馈问题时请附上这个文件。里面没有 Discord 信息，但可能有你的文件夹名，公开之前请先看一下。/ When something fails, the window shows where the log file is. Attach that file when you report the problem. It has no Discord details, but it can contain your folder names, so look through it before you post it in public.
 
@@ -89,9 +89,9 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 
 只在一台英文版 Windows 11 电脑上测试过。/ All testing was done on one PC with an English Windows 11.
 
-- **第一张光盘：**正常玩过开头，包括对话、第一场剧情战斗、存档和读取。之后的剧情没有玩过，只用测试工具看过商店和少数几个地方。/ **Disc 1:** the beginning was played normally, with dialogue, the first story battle, saving and loading. The story after that wasn't played. A shop and a few other places were only checked with a test tool.
-- **第二至第四张光盘：**只用测试工具直接跳到少数几个地方看过：地图、对话、每张光盘一场战斗，以及存档和读取。也试过从一章进入下一章时的换盘，不需要手动换盘。战斗时用工具改过体力（HP）。首领战只试过第四张光盘的一场，打赢后剧情正常继续。没有按剧情玩过。/ **Discs 2 to 4:** only a few places were checked, by jumping there with a test tool: maps, dialogue, one battle on each disc, and saving and loading. The change to the next disc at the end of a chapter was tried too, and it needs no action from you. The tool changed the HP in these battles. Only one boss battle was tried, on disc 4; after the win the story went on normally. The story wasn't played through.
-- **没有测试过：**中文版 Windows、中文的 Windows 用户名、手柄、声音、过场动画、魔法、龙骑士变身、4K 屏幕。4K 包里除了背景，还有高清的标题画面、菜单、战斗文字、对话框、人物、战斗场景、特效和世界地图。`HD Backgrounds` 不会启用这些内容，也没有和中文版一起测试过。/ **Not tested:** a Chinese Windows, a Windows account with a Chinese name, controllers, sound, films, magic, Dragoon forms and a 4K screen. Besides backgrounds, the 4K pack has HD versions of the title screen, menus, battle text, dialogue boxes, characters, battle areas, effects and the world map. `HD Backgrounds` doesn't turn those on, and they weren't tested with the Chinese version.
+- **第一张光盘**：正常玩过开头，包括对话、第一场剧情战斗、存档和读取。之后的剧情没有玩过，只用测试工具看过商店和少数几个地方。/ **Disc 1:** the beginning was played normally, with dialogue, the first story battle, saving and loading. The story after that wasn't played. A shop and a few other places were only checked with a test tool.
+- **第二至第四张光盘**：只用测试工具直接跳到少数几个地方看过：地图、对话、每张光盘一场战斗，以及存档和读取。也试过从一章进入下一章时的换盘，不需要手动换盘。战斗时用工具改过体力（HP）。首领战只试过第四张光盘的一场，打赢后剧情正常继续。没有按剧情玩过。/ **Discs 2 to 4:** only a few places were checked, by jumping there with a test tool: maps, dialogue, one battle on each disc, and saving and loading. The change to the next disc at the end of a chapter was tried too, and it needs no action from you. The tool changed the HP in these battles. Only one boss battle was tried, on disc 4; after the win the story went on normally. The story wasn't played through.
+- **没有测试过**：中文版 Windows、中文的 Windows 用户名、手柄、声音、过场动画、魔法、龙骑士变身、4K 屏幕。4K 包里除了背景，还有高清的标题画面、菜单、战斗文字、对话框、人物、战斗场景、特效和世界地图。`HD Backgrounds` 不会启用这些内容，也没有和中文版一起测试过。/ **Not tested:** a Chinese Windows, a Windows account with a Chinese name, controllers, sound, films, magic, Dragoon forms and a 4K screen. Besides backgrounds, the 4K pack has HD versions of the title screen, menus, battle text, dialogue boxes, characters, battle areas, effects and the world map. `HD Backgrounds` doesn't turn those on, and they weren't tested with the Chinese version.
 
 ## 致谢 / Credits
 
