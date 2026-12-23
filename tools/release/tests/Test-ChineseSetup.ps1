@@ -261,11 +261,15 @@ Case 'Window closed while unpacking, then Setup again' {
   Check (@(Get-ChildItem -LiteralPath "$($pc.base)\D drive" -Directory | Where-Object Name -Match 'unfinished setup').Count -eq 0) 'A same-version folder was set aside'
 }
 
-Case 'Discs that fail the final check are explained' {
+Case 'Unpacked files that fail the final check are explained' {
   $pc = New-Pc 'baddiscs'; $null = Add-Support; $null = Add-Discs
-  $text = Setup @('','') 2 @{ LODTEST_FAIL='1' }
-  foreach ($part in "unpacking didn't finish",'differ from the tested v1.0','.hd-extraction-','Log file: ') { Has $text $part }
-  Lacks $text 'ScriptStackTrace'
+  # Good discs can fail once too, so the advice is to try again before suspecting them. The last part is Chinese for "second time".
+  foreach ($fail in '1','2') {
+    $text = Setup @('','') 2 @{ LODTEST_FAIL=$fail }
+    foreach ($part in "unpacking didn't finish",'run Setup again first','If it fails a second time, the discs may differ','.hd-extraction-','Log file: ',
+      -join [char[]](0x7B2C,0x4E8C,0x6B21)) { Has $text $part }
+    Lacks $text 'ScriptStackTrace'
+  }
   $null = Setup @('','','N')
   Check ((Release $pc.root) -match 'v0\.1\.9') 'Could not retry'
 }
