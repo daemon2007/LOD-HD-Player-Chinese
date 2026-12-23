@@ -1,0 +1,28 @@
+name: 报告问题 / Report a problem
+description: 游戏、安装或翻译的问题 / A game, setup or translation problem
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请不要上传光盘镜像、游戏文件、存档或 `launch.log`，截图里也请不要露出个人信息。
+        Please don't upload disc images, game files, saves or `launch.log`, or show personal details in screenshots.
+  - type: input
+    attributes:
+      label: 版本 / Version
+      placeholder: "0.0.4"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 发生了什么？在游戏的哪里？ / What happened, and where in the game?
+      description: 可以附上截图。 / Screenshots are welcome.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 怎样才能再次出现？ / How can we make it happen again?
+  - type: checkboxes
+    attributes:
+      label: 4K 背景 / 4K backgrounds
+      options:
+        - label: 我开启了 4K 背景 / I had the 4K backgrounds on
