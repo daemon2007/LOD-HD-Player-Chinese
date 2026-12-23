@@ -112,6 +112,9 @@ public abstract class Texture {
   public abstract void use(int activeTexture);
   public abstract void use();
 
+  /** Makes smaller copies of the image, so that it stays smooth when it's drawn at less than half its size. Does nothing without a GPU. */
+  public void generateMipmaps() { }
+
   public abstract TextureInternalFormat internalFormat();
   public abstract TextureDataFormat dataFormat();
   public abstract TextureDataType dataType();

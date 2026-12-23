@@ -22,6 +22,7 @@ public class FontManager {
   private final Font INVALID = new Font(null, new I18nText("lod_core.font.invalid.name"), Char2ObjectMaps.emptyMap());
 
   private Font discFont;
+  private Font chineseFont;
 
   private final Map<Path, Font> fonts = new HashMap<>();
 
@@ -71,6 +72,11 @@ public class FontManager {
       }
 
       if(ChineseDiscs.enabled()) {
+        // The disc font is only used for characters that ours doesn't have
+        final Font chineseFont = this.chineseFont();
+        if(chineseFont != null) {
+          font.addMissing(chineseFont);
+        }
         font.addMissing(this.discFont());
       }
 
@@ -84,8 +90,20 @@ public class FontManager {
     return this.INVALID;
   }
 
+  private Font chineseFont() {
+    if(this.chineseFont == null) {
+      try {
+        this.chineseFont = new ChineseFont(ChineseDiscs.characters(), this.discFont());
+      } catch(final IOException e) {
+        LOGGER.error("Failed to load the Chinese character table", e);
+      }
+    }
+
+    return this.chineseFont;
+  }
+
   /** The image is only read when a character is first drawn, since the location of the unpacked files isn't known yet */
-  private Font discFont() {
+  Font discFont() {
     if(this.discFont == null) {
       final Char2ObjectMap<Glyph> glyphs = new Char2ObjectOpenHashMap<>();
       final int spacing = ChineseDiscs.SPACING;
@@ -103,11 +121,11 @@ public class FontManager {
 
         // Text from the discs uses private codes, the menus use Unicode
         final char chr = (char)(ChineseDiscs.FIRST_CHAR + i);
-        this.addDiscGlyph(glyphs, chr, u, v);
+        addChineseGlyph(glyphs, chr, u, v, spacing - 1);
 
         final int code = ChineseDiscs.code(i);
         if(code < characters.length && characters[code] != ChineseDiscs.NO_CHARACTER) {
-          this.addDiscGlyph(glyphs, characters[code], u, v);
+          addChineseGlyph(glyphs, characters[code], u, v, spacing - 1);
         }
       }
 
@@ -122,9 +140,10 @@ public class FontManager {
     return this.discFont;
   }
 
-  private void addDiscGlyph(final Char2ObjectMap<Glyph> glyphs, final char chr, final int u, final int v) {
+  /** Every Chinese character takes up the same space, whatever its size in the image */
+  static void addChineseGlyph(final Char2ObjectMap<Glyph> glyphs, final char chr, final int u, final int v, final int imageSize) {
     final int size = ChineseDiscs.SPACING - 1;
     // The text renderer adds a pixel between characters, and expects them to start a pixel lower than they look
-    glyphs.put(chr, new Glyph(chr, u, v, size, size, 0, 1, size, size, true));
+    glyphs.put(chr, new Glyph(chr, u, v, imageSize, imageSize, 0, 1, size, size, true));
   }
 }

@@ -18,6 +18,7 @@ import static org.lwjgl.opengles.GLES20.GL_CLAMP_TO_EDGE;
 import static org.lwjgl.opengles.GLES20.GL_DEPTH_COMPONENT;
 import static org.lwjgl.opengles.GLES20.GL_FLOAT;
 import static org.lwjgl.opengles.GLES20.GL_LINEAR;
+import static org.lwjgl.opengles.GLES20.GL_LINEAR_MIPMAP_LINEAR;
 import static org.lwjgl.opengles.GLES20.GL_NEAREST;
 import static org.lwjgl.opengles.GLES20.GL_REPEAT;
 import static org.lwjgl.opengles.GLES20.GL_RGB;
@@ -35,6 +36,7 @@ import static org.lwjgl.opengles.GLES20.glActiveTexture;
 import static org.lwjgl.opengles.GLES20.glBindTexture;
 import static org.lwjgl.opengles.GLES20.glDeleteTextures;
 import static org.lwjgl.opengles.GLES20.glGenTextures;
+import static org.lwjgl.opengles.GLES20.glGenerateMipmap;
 import static org.lwjgl.opengles.GLES20.glTexImage2D;
 import static org.lwjgl.opengles.GLES20.glTexParameteri;
 import static org.lwjgl.opengles.GLES20.glTexSubImage2D;
@@ -154,6 +156,13 @@ public final class GlesTexture extends Texture {
   @Override
   public void use() {
     this.use(0);
+  }
+
+  @Override
+  public void generateMipmaps() {
+    this.use();
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
   }
 
   @Override

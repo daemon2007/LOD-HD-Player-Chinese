@@ -45,10 +45,14 @@ public class Font {
     return this.path.resolveSibling(fontName.substring(0, fontName.lastIndexOf('.')) + ".png");
   }
 
+  protected Texture loadTexture(final String textureName, final String fontName) {
+    return Texture.png(textureName, this.imagePath(fontName));
+  }
+
   public void init() {
     if(this.texture == null) {
       final String fontName = this.path.getFileName().toString();
-      this.texture = Texture.png("Font " + fontName, this.imagePath(fontName));
+      this.texture = this.loadTexture("Font " + fontName, fontName);
       this.texture.persistent = true;
     }
 
