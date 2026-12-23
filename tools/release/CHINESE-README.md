@@ -77,15 +77,15 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 - 如果标题画面要求给旧存档起一个进度名称，请使用英文名；中文名在列表里会显示为一串代码，但存档不受影响。中文的设定方案名也会显示为代码。/ If the title screen asks you to name a group of old saves, use an English name. A Chinese one shows as a code in the list, but the saves still work. Settings presets with Chinese names show as a code too.
 - 在输入名称的窗口里，鼠标移到“取消”上会选中它，这时按回车就会取消。如果旧存档没有被归类，下次启动时会再次询问。/ In the name window, moving the mouse over Cancel selects it, so Enter then cancels. If your old saves weren't grouped, the game asks again at the next start.
 - 少数场景会显示原版人物模型。/ A few scenes show original character models.
-- 新存档的默认名称在输入时显示为英文，之后在列表里显示为中文。/ The suggested name of a new save is in English while you type, and in Chinese in the lists afterwards.
+- 新存档的默认名称在输入时显示为英文，之后在存档列表里显示为中文。例如输入时是 `Bale 1`，列表里是“王都 贝尔 1”。/ The suggested name of a new save is in English while you type, and in Chinese in the save list afterwards. For example, `Bale 1` becomes “王都 贝尔 1” in the list.
 
 ## 测试情况 / What has been tested
 
 只在一台英文版 Windows 11 电脑上测试过。/ All testing was done on one PC with an English Windows 11.
 
 - **第一张光盘：**正常玩过开头，包括对话、第一场剧情战斗、存档和读取。之后的剧情没有玩过，只用测试工具看过商店和少数几个地方。/ **Disc 1:** the beginning was played normally, with dialogue, the first story battle, saving and loading. The story after that wasn't played. A shop and a few other places were only checked with a test tool.
-- **第二至第四张光盘：**只用测试工具直接跳到少数几个地方看过：地图、对话、每张光盘一场战斗，以及存档和读取。也试过从一章进入下一章时的换盘，不需要手动换盘。没有按剧情玩过，也没有打赢过首领。/ **Discs 2 to 4:** only a few places were checked, by jumping there with a test tool: maps, dialogue, one battle on each disc, and saving and loading. The change to the next disc at the end of a chapter was tried too, and it needs no action from you. The story wasn't played, and no boss was beaten.
-- **没有测试过：**中文版 Windows、中文的 Windows 用户名、手柄、声音、4K 屏幕，以及背景以外的 4K 包内容。/ **Not tested:** a Chinese Windows, a Windows account with a Chinese name, controllers, sound, a 4K screen, and the parts of the 4K pack other than backgrounds.
+- **第二至第四张光盘：**只用测试工具直接跳到少数几个地方看过：地图、对话、每张光盘一场战斗，以及存档和读取。也试过从一章进入下一章时的换盘，不需要手动换盘。战斗时用工具改过体力（HP）。首领战只试过第四张光盘的一场，打赢后剧情正常继续。没有按剧情玩过。/ **Discs 2 to 4:** only a few places were checked, by jumping there with a test tool: maps, dialogue, one battle on each disc, and saving and loading. The change to the next disc at the end of a chapter was tried too, and it needs no action from you. The tool changed the HP in these battles. Only one boss battle was tried, on disc 4; after the win the story went on normally. The story wasn't played through.
+- **没有测试过：**中文版 Windows、中文的 Windows 用户名、手柄、声音、过场动画、魔法、龙骑士变身、4K 屏幕。4K 包里除了背景，还有高清的标题画面、菜单、战斗文字、对话框、人物、战斗场景、特效和世界地图。`HD Backgrounds` 不会启用这些内容，也没有和中文版一起测试过。/ **Not tested:** a Chinese Windows, a Windows account with a Chinese name, controllers, sound, films, magic, Dragoon forms and a 4K screen. Besides backgrounds, the 4K pack has HD versions of the title screen, menus, battle text, dialogue boxes, characters, battle areas, effects and the world map. `HD Backgrounds` doesn't turn those on, and they weren't tested with the Chinese version.
 
 ## 致谢 / Credits
 
