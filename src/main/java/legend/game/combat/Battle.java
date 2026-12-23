@@ -5215,6 +5215,10 @@ public class Battle extends EngineState<Battle> {
    */
   @Method(0x800d3910L)
   public int getCharDisplayWidth(final long chr) {
+    if(AdditionNameTextEffect1c.usesFont((char)chr)) {
+      return AdditionNameTextEffect1c.fontCharWidth((char)chr);
+    }
+
     //LAB_800d391c
     int charTableOffset;
     for(charTableOffset = 0; ; charTableOffset++) {
