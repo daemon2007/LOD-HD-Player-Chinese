@@ -24,7 +24,7 @@
 
 ## 更新旧版 / Updating an older build
 
-**不要先卸载。**不需要光盘镜像，也不会问任何问题。/ **Don't uninstall first.** You don't need the disc images, and it asks no questions.
+**不要先卸载。**不需要光盘镜像。如果安装在默认位置，也不会问任何问题。/ **Don't uninstall first.** You don't need the disc images. If it's installed in the default folder, it asks no questions.
 
 1. 关闭游戏。/ Close the game.
 2. 把新的压缩包解压到一个新文件夹。/ Extract the new ZIP to a new folder.
@@ -32,11 +32,16 @@
 
 存档会保留。之后照常运行安装位置里的 `Play HD.cmd`。/ Your saves are kept. Then run `Play HD.cmd` in the install folder as usual.
 
+只有当初用 `-InstallRoot` 自选了安装位置时：请在新文件夹里打开命令提示符，用同一位置运行，例如 `.\Setup.cmd -InstallRoot "D:\Games\LOD Chinese"`。否则会在默认位置重新安装一份。/ Only if you chose your own install folder with `-InstallRoot`: open a Command Prompt in the new folder and run Setup with the same folder, for example `.\Setup.cmd -InstallRoot "D:\Games\LOD Chinese"`. Otherwise it starts a separate install in the default folder.
+
 **如果已经卸载了旧版 / If you have already uninstalled the older build:**
 
 1. 在文件资源管理器的地址栏输入 `%LOCALAPPDATA%` 并按回车。依次打开 `LOD HD Player Chinese Retail Data` 和里面的 `files` 文件夹，复制地址栏里的完整路径。/ Type `%LOCALAPPDATA%` in the File Explorer address bar and press Enter. Open `LOD HD Player Chinese Retail Data`, then the `files` folder inside it, and copy the full path from the address bar.
 2. 双击新文件夹里的 `Setup.cmd`，像第一次安装那样回答 Severed Chains 和 Java 的问题。/ Double-click `Setup.cmd` in the new folder and answer the Severed Chains and Java questions as in the first install.
-3. 输入 `1`（不是 `2`），然后粘贴刚才复制的路径。如果它提示的是另一个文件夹，请输入 `3`，再粘贴路径。/ Enter `1` (not `2`), then paste the path you copied. If it suggests a different folder, enter `3` instead, then paste the path.
+3. 先看清楚它问的是什么，再回答。不要输入 `2`。/ Read what it offers before you answer. Don't enter `2`.
+   - 如果没有显示文件夹路径：输入 `1`，再粘贴刚才复制的路径。/ If it shows no folder path: enter `1`, then paste the path you copied.
+   - 如果显示的正是你复制的路径：输入 `1`，不用粘贴。/ If it shows the path you copied: enter `1`. There is nothing to paste.
+   - 如果显示的是另一个文件夹：输入 `3`，再粘贴路径。/ If it shows a different folder: enter `3`, then paste the path.
 
 ## 开始游戏 / Play
 
@@ -45,7 +50,7 @@
 
 ## 修复 / Fixing a damaged install
 
-如果提示游戏数据缺失或损坏：运行 `Uninstall.cmd`（存档会保留），删除 `%LOCALAPPDATA%` 里的 `LOD HD Player Chinese Retail Data` 文件夹，然后用解压出来的 `Setup.cmd` 按上面的“安装”步骤重新安装（输入 `2`，需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall.cmd` (your saves are kept), delete the `LOD HD Player Chinese Retail Data` folder in `%LOCALAPPDATA%`, then install again with the extracted `Setup.cmd`, following the Install steps above (enter `2`; it needs the disc images).
+如果提示游戏数据缺失或损坏：运行安装位置里的 `Uninstall.cmd`（存档会保留），删除 `%LOCALAPPDATA%` 里的 `LOD HD Player Chinese Retail Data` 文件夹，然后运行解压压缩包的文件夹里的 `Setup.cmd`，按上面的“安装”步骤重新安装（输入 `2`，需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall.cmd` in the install folder (your saves are kept), delete the `LOD HD Player Chinese Retail Data` folder in `%LOCALAPPDATA%`, then install again with `Setup.cmd` in the folder where you extracted the ZIP, following the Install steps above (enter `2`; it needs the disc images).
 
 ## 已知问题 / Known limits
 
@@ -56,7 +61,7 @@
 - 在输入名称的窗口里，鼠标移到“取消”上会选中它，这时按回车就会取消。如果旧存档没有被归类，下次启动时会再次询问。/ In the name window, moving the mouse over Cancel selects it, so Enter then cancels. If your old saves weren't grouped, the game asks again at the next start.
 - 第二至第四张光盘没有测试过。请经常存档。/ Discs 2 to 4 are untested. Save often.
 - 少数场景会显示原版人物模型。/ A few scenes show original character models.
-- 不能与英文版共用存档，也没有自动更新。/ Saves aren't shared with the English version, and there are no updates.
+- 不能与英文版共用存档，也没有自动更新。/ Saves aren't shared with the English version, and there are no automatic updates.
 
 ## 致谢 / Credits
 
