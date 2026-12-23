@@ -148,6 +148,22 @@ public static class LodPlayerNative {
     IntPtr window = GetConsoleWindow();
     if (window != IntPtr.Zero) ShowWindow(window, command);
   }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  struct ConsoleFont {
+    public uint Size, Index; public short Width, Height; public uint Family, Weight;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face;
+  }
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetCurrentConsoleFontEx(IntPtr output, bool max, ref ConsoleFont font);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool SetCurrentConsoleFontEx(IntPtr output, bool max, ref ConsoleFont font);
+  // The classic console's old bitmap font has no Chinese letters and shows question marks. Only this window changes.
+  public static void UseChineseFont() {
+    IntPtr output = GetStdHandle(-11);
+    ConsoleFont font = new ConsoleFont();
+    font.Size = (uint)Marshal.SizeOf(typeof(ConsoleFont));
+    if (!GetCurrentConsoleFontEx(output, false, ref font) || (font.Family & 4) != 0) return;
+    font.Index = 0; font.Width = 0; font.Height = (short)Math.Max(16, (int)font.Height); font.Family = 54; font.Weight = 400; font.Face = "NSimSun";
+    SetCurrentConsoleFontEx(output, false, ref font);
+  }
   // In the classic console a click selects text, which pauses the program until a key is pressed.
   // -1 turns that off and returns the old mode; any other value restores that mode.
   public static long ClickSelect(long mode) {
@@ -843,6 +859,7 @@ $sceneryPromptHandler = {
 
 function Start-Player {
   try { $Host.UI.RawUI.WindowTitle = (Get-PlayerText 'shortcutName') -join ' / ' } catch { }
+  if (!$playerUnattended -and (Initialize-PlayerNative)) { try { [LodPlayerNative]::UseChineseFont() } catch { Write-PlayerLog $_.Exception.Message } }
   if ($Action -ne 'Setup') { Set-PlayerClicks $false }
   Open-PlayerLog $Action
   Write-PlayerLog "$releaseId $Action, Windows $([Environment]::OSVersion.Version), PowerShell $($PSVersionTable.PSVersion), code page $([Console]::OutputEncoding.CodePage)"
