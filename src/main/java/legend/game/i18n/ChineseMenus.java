@@ -7,10 +7,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.BufferedReader;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,11 +73,17 @@ public final class ChineseMenus {
   }
 
   /** The words of the title screen menu are a picture, laid out like gfx/ui/title_menu.png */
-  public static byte[] titleMenu() {
-    try(final InputStream stream = ChineseMenus.class.getResourceAsStream(RESOURCES + "title_menu.png")) {
+  public static byte[] titleMenu() throws IOException {
+    return resource("title_menu.png");
+  }
+
+  static byte[] resource(final String name) throws IOException {
+    try(final InputStream stream = ChineseMenus.class.getResourceAsStream(RESOURCES + name)) {
+      if(stream == null) {
+        throw new FileNotFoundException(RESOURCES + name);
+      }
+
       return stream.readAllBytes();
-    } catch(final IOException e) {
-      throw new UncheckedIOException(e);
     }
   }
 

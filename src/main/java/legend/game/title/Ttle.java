@@ -183,7 +183,9 @@ public class Ttle extends EngineState<Ttle> {
   private boolean fireLoaded;
 
   private final int[] _800ce7b0 = {255, 1, 255, 255};
-  private final int[] menuTextWidth = ChineseDiscs.enabled() ? ChineseMenus.TITLE_MENU_WIDTHS : new int[] {407, 257, 227, 189, 141};
+  private int[] menuTextWidth = {407, 257, 227, 189, 141};
+  private float updateHotkeyX = 111.0f;
+  private float memcardHotkeyX = 115.0f;
 
   public static final FontOptions VERSION_FONT = new FontOptions().size(0.5f).colour(TextColour.LIGHT_BROWN).noShadow().horizontalAlign(HorizontalAlign.RIGHT);
 
@@ -344,7 +346,7 @@ public class Ttle extends EngineState<Ttle> {
       .translucency(Translucency.B_PLUS_F)
       .build();
 
-    this.menuTextTex = ChineseDiscs.enabled() ? Texture.filteredPngBytes("Menu", ChineseMenus.titleMenu()) : Texture.filteredPng("Menu", Path.of("gfx/ui/title_menu.png"));
+    this.loadMenuText();
     final QuadBuilder menuTextBuilder = new QuadBuilder("Title Screen Menu Text");
     for(int i = 0; i < MENU_OPTIONS; i++) {
       menuTextBuilder
@@ -452,6 +454,22 @@ public class Ttle extends EngineState<Ttle> {
    * </ol>
    */
   @Method(0x800c7af0L)
+  private void loadMenuText() {
+    if(ChineseDiscs.enabled()) {
+      try {
+        this.menuTextTex = Texture.filteredPngBytes("Menu", ChineseMenus.titleMenu());
+        this.menuTextWidth = ChineseMenus.TITLE_MENU_WIDTHS;
+        this.updateHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
+        this.memcardHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
+        return;
+      } catch(final IOException | RuntimeException e) {
+        LOGGER.error("Failed to load the Chinese title menu, using the English one", e);
+      }
+    }
+
+    this.menuTextTex = Texture.filteredPng("Menu", Path.of("gfx/ui/title_menu.png"));
+  }
+
   private void menuTexturesMrgLoaded(final List<FileData> discFiles) {
     final List<FileData> files = ChineseDiscs.titleImages(discFiles);
 
@@ -1163,7 +1181,7 @@ public class Ttle extends EngineState<Ttle> {
         .useTextureAlpha()
         .vertices(this.updateAvailableIconIndex * 4, 4);
 
-      renderText(I18n.translate("lod_core.ui.title.hotkey", InputCodepoints.getActionName(INPUT_ACTION_TITLE_UPDATE.get())), ChineseDiscs.enabled() ? ChineseMenus.TITLE_HOTKEY_X : 111.0f, y + 3.0f, UI_WHITE_SMALL);
+      renderText(I18n.translate("lod_core.ui.title.hotkey", InputCodepoints.getActionName(INPUT_ACTION_TITLE_UPDATE.get())), this.updateHotkeyX, y + 3.0f, UI_WHITE_SMALL);
 
       y += 14.0f;
     }
@@ -1211,7 +1229,7 @@ public class Ttle extends EngineState<Ttle> {
         .useTextureAlpha()
         .vertices(this.memcardFoundIconIndex * 4, 4);
 
-      renderText(I18n.translate("lod_core.ui.title.hotkey", InputCodepoints.getActionName(INPUT_ACTION_TITLE_CONVERT_MEMCARD.get())), ChineseDiscs.enabled() ? ChineseMenus.TITLE_HOTKEY_X : 115.0f, y + 3.0f, UI_WHITE_SMALL);
+      renderText(I18n.translate("lod_core.ui.title.hotkey", InputCodepoints.getActionName(INPUT_ACTION_TITLE_CONVERT_MEMCARD.get())), this.memcardHotkeyX, y + 3.0f, UI_WHITE_SMALL);
     }
 
     renderText(Version.FULL_VERSION, 364, 4, VERSION_FONT, (model, shadow) -> model.alpha(this.menuUpdateTransparency / 128.0f).translucency(Translucency.HALF_B_PLUS_HALF_F));

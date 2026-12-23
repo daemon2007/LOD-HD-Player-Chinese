@@ -146,6 +146,10 @@ class ChineseMenusTest {
 
       if(row < ChineseMenus.TITLE_MENU_WIDTHS.length) {
         assertEquals(right + 16, ChineseMenus.TITLE_MENU_WIDTHS[row], "Width of row " + row);
+      } else {
+        // Ttle draws these two from x = 20 at a fifth of their size, with the key after them
+        final float gap = ChineseMenus.TITLE_HOTKEY_X - (20.0f + right * 0.2f);
+        assertTrue(gap >= 2.0f && gap <= 6.0f, "The key is " + gap + " after row " + row);
       }
     }
 
@@ -157,6 +161,12 @@ class ChineseMenusTest {
         assertTrue(expected == actual || expected >>> 24 == 0 && actual >>> 24 == 0, "Icons differ at " + x + ", " + y);
       }
     }
+  }
+
+  /** Ttle uses the English picture if this happens */
+  @Test
+  void aMissingPictureIsAnIoError() {
+    assertThrows(IOException.class, () -> ChineseMenus.resource("missing.png"));
   }
 
   /** How far the visible pixels go, from the start of the words or the shadows */
