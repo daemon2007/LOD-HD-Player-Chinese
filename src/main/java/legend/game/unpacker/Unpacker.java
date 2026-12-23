@@ -152,7 +152,7 @@ public final class Unpacker {
   /** Setup opens four user-selected images read-only and runs the existing transformations. */
   public static void unpackFromDiscs(final Path[] selectedDiscs) throws UnpackerException {
     if(selectedDiscs.length != DISK_IDS.length) {
-      throw new UnpackerException("Select all four NTSC-U retail discs");
+      throw new UnpackerException(ChineseDiscs.enabled() ? "Select all four Chinese discs" : "Select all four NTSC-U retail discs");
     }
     unpack(selectedDiscs.clone());
   }
