@@ -36,6 +36,7 @@ public class ReleaseExtraction {
     for(int i = 0; i < lines; i++) System.out.println("20:55:55.081 [Hardware org.legendofdragoon.scripting.Assembler:42] WARN: line " + i);
     Thread.sleep(Long.parseLong(System.getenv().getOrDefault("LODTEST_SLEEP", "0")));
     if("1".equals(System.getenv("LODTEST_FAIL"))) throw new java.io.IOException("The extracted files don't match the tested v1.0 Chinese discs (text abc).");
+    if("2".equals(System.getenv("LODTEST_FAIL"))) throw new java.io.IOException("Expected 113406 extracted files, found 113405. To fix this, run Uninstall (your saves are kept)");
     Files.createDirectories(out.resolve("files"));
     Files.writeString(out.resolve("files/version"), "5");
     Files.writeString(out.resolve("files/disc-region"), "scps-10119-zh-v1\n");

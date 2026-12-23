@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Queue;
+import java.util.Set;
 
 public class Transformations {
   private static final Logger LOGGER = LogManager.getFormatterLogger(Transformations.class);
@@ -71,10 +72,16 @@ public class Transformations {
   }
 
   public PathNode addChild(final PathNode parent, final String pathSegment, final FileData data) {
+    return this.addChild(parent, pathSegment, data, Set.of());
+  }
+
+  /** Flags have to be set here. Once the node is in the queue, another thread may already be choosing its transformation. */
+  public PathNode addChild(final PathNode parent, final String pathSegment, final FileData data, final Set<String> flags) {
     synchronized(this.transformationQueue) {
       this.remaining++;
 
       final PathNode node = this.insert(parent.fullPath + '/' + pathSegment, data);
+      node.flags.addAll(flags);
       this.transformationQueue.add(node);
       return node;
     }
