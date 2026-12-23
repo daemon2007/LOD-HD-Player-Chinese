@@ -1,16 +1,22 @@
 package legend.game.combat.effects;
 
+import legend.core.GameEngine;
 import legend.core.MathHelper;
+import legend.core.font.Font;
+import legend.core.gte.MV;
 import legend.core.memory.Method;
 import legend.core.memory.types.TriConsumer;
 import legend.game.scripting.ScriptState;
 import legend.game.scripting.ScriptedObject;
 import legend.core.renderer.Translucency;
+import legend.game.unpacker.ChineseDiscs;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import static legend.core.GameEngine.GPU;
 import static legend.game.Scus94491BpeSegment.battleUiParts;
+import static legend.game.Graphics.displayHeight_1f8003e4;
+import static legend.game.Graphics.displayWidth_1f8003e0;
 import static legend.game.combat.Battle.asciiTable_800fa788;
 
 public class AdditionNameTextEffect1c implements ScriptedObject {
@@ -38,8 +44,50 @@ public class AdditionNameTextEffect1c implements ScriptedObject {
     ScriptedObject.renderScriptDebugText(state, viewspace.x + GPU.getOffsetX() - 9.0f, viewspace.y + GPU.getOffsetY() - 9.0f);
   }
 
+  private static final MV fontTransforms = new MV();
+
+  /** The font for the characters of Chinese Addition names, which the battle letters don't have. Change it here to use another one. */
+  private static Font font() {
+    return GameEngine.DEFAULT_FONT;
+  }
+
+  /** Only ever true with the Chinese discs */
+  public static boolean usesFont(final char chr) {
+    return ChineseDiscs.enabled() && !isBattleLetter(chr);
+  }
+
+  static boolean isBattleLetter(final char chr) {
+    for(int i = 0; asciiTable_800fa788[i] != 0; i++) {
+      if(asciiTable_800fa788[i] == chr) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  public static int fontCharWidth(final char chr) {
+    return font().charWidth(chr);
+  }
+
+  private static void queueFontChar(final char chr, final int x, final int y, final int brightness) {
+    final Font font = font();
+    font.init();
+
+    // Same position and brightness as BattleUiParts.queueLetter. Font characters start a pixel lower than they look.
+    fontTransforms.transfer.set(x + displayWidth_1f8003e0 / 2.0f, y - 1 + displayHeight_1f8003e4 / 2.0f, 2.0f);
+    font.queueChar(chr, fontTransforms)
+      .monochrome(brightness / 128.0f)
+      .translucency(Translucency.B_PLUS_F);
+  }
+
   @Method(0x800d37dcL)
   private void renderAdditionNameChar(final int x, final int y, final String additionName, final int charOffset, final int brightness) {
+    if(usesFont(additionName.charAt(charOffset))) {
+      queueFontChar(additionName.charAt(charOffset), x, y, brightness);
+      return;
+    }
+
     int charIndex = 0;
 
     //LAB_800d3838

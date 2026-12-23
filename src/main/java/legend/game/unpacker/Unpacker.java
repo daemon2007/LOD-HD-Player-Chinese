@@ -152,7 +152,7 @@ public final class Unpacker {
   /** Setup opens four user-selected images read-only and runs the existing transformations. */
   public static void unpackFromDiscs(final Path[] selectedDiscs) throws UnpackerException {
     if(selectedDiscs.length != DISK_IDS.length) {
-      throw new UnpackerException("Select all four NTSC-U retail discs");
+      throw new UnpackerException(ChineseDiscs.enabled() ? "Select all four Chinese discs" : "Select all four NTSC-U retail discs");
     }
     unpack(selectedDiscs.clone());
   }
@@ -413,7 +413,7 @@ public final class Unpacker {
     for(final Path disc : discs) {
       final Tuple<IsoReader, Integer> selected = getIsoReader(disc, errors);
       if(selected == null) {
-        throw new UnpackerException("Expected a raw NTSC-U retail disc image: " + disc);
+        throw new UnpackerException((ChineseDiscs.enabled() ? "Expected a raw image of one of the Chinese discs: " : "Expected a raw NTSC-U retail disc image: ") + disc);
       }
       if(readers[selected.b()] != null) {
         selected.a().close();

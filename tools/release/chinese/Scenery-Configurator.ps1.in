@@ -1,0 +1,212 @@
+#requires -Version 5.1
+# The HD Backgrounds window of the Chinese-disc build. It does the same as ..\Scenery-Configurator.ps1, with the texts
+# from player-text.json and more room for them. All checks are in the shared Scenery-Configuration.ps1.
+param([Parameter(Mandatory)][string]$State,[Parameter(Mandatory)][string]$JavaHome)
+$ErrorActionPreference = 'Stop'
+if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw 'Open HD Backgrounds.cmd with Windows PowerShell in STA mode.' }
+. (Join-Path $PSScriptRoot 'Scenery-Configuration.ps1')
+. (Join-Path $PSScriptRoot 'Player-Text.ps1')
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[Windows.Forms.Application]::EnableVisualStyles()
+
+function Join-Text([string]$Key, [object[]]$Values = @(), [string]$Separator = "`r`n") { (Get-PlayerText $Key $Values) -join $Separator }
+function Join-Label([string]$Key) { Join-Text $Key @() ' ' }
+function Join-Problem([string]$Message) {
+  $known = @(Find-PlayerMessage $Message)
+  if ($known.Count) { $known -join "`r`n" } else { Join-Text 'detail' @($Message) }
+}
+
+$form = [Windows.Forms.Form]::new()
+$form.AutoScaleDimensions = [Drawing.SizeF]::new(96,96)
+$form.AutoScaleMode = 'Dpi'
+$form.Text = Join-Text 'bgTitle' @() ' / '
+$form.StartPosition = 'CenterScreen'
+$form.ClientSize = [Drawing.Size]::new(800,774)
+# These fonts have Chinese and Latin letters on every Windows language.
+$form.Font = [Drawing.Font]::new($(if ($playerLanguages[0] -ceq 'tw') { 'Microsoft JhengHei UI' } else { 'Microsoft YaHei UI' }),9)
+$form.FormBorderStyle = 'FixedDialog'
+$form.MaximizeBox = $false
+$form.AutoScroll = $true
+function Add-Control($Kind,$Text,$X,$Y,$Width,$Height) {
+  $control = New-Object "Windows.Forms.$Kind"
+  $control.SetBounds($X,$Y,$Width,$Height)
+  $control.Text = $Text
+  $form.Controls.Add($control)
+  return $control
+}
+$null = Add-Control Label (Join-Label 'bgCredit') 18 12 320 22
+$official = Add-Control LinkLabel (Join-Label 'bgDownload') 340 12 330 22
+$official.Add_LinkClicked({ Start-Process $playerTexts.links.backgrounds })
+$mirror = Add-Control LinkLabel (Get-PlayerText 'bgMirror')[0] 676 12 110 22
+$mirror.Add_LinkClicked({ Start-Process $playerTexts.links.backgroundsMirror })
+$null = Add-Control Label (Join-Text 'bgFolderHelp') 18 38 768 80
+$folder = Add-Control TextBox '' 18 124 506 28
+$browse = Add-Control Button (Join-Label 'bgBrowse') 532 121 120 32
+$scan = Add-Control Button (Join-Label 'bgScan') 658 121 128 32
+$choiceHelp = Add-Control Label (Join-Text 'bgChoiceHelp') 18 162 768 42
+$off = Add-Control Button (Join-Label 'bgOff') 18 206 150 32
+$general = Add-Control Button (Join-Label 'bgGeneral') 176 206 270 32
+$all = Add-Control Button (Join-Label 'bgAll') 454 206 332 32
+$boxes = @()
+for ($i=0; $i -lt 10; $i++) {
+  $box = Add-Control CheckBox '' 26 (244 + 26*$i) 760 26
+  $box.Enabled = $false
+  $boxes += $box
+}
+# What to do first. It is in the place of the choices, which appear once a folder has been checked.
+$guide = Add-Control Label (Join-Text 'bgGuide' @() "`r`n`r`n") 18 250 768 296
+$summary = Add-Control Label '' 18 510 768 42
+$status = Add-Control TextBox '' 18 556 768 110
+$status.Multiline=$true
+$status.ReadOnly=$true
+$status.ScrollBars='Vertical'
+$status.Text=Join-Text 'bgChooseFirst'
+$null = Add-Control Label (Join-Text 'bgNote') 18 674 768 42
+$save = Add-Control Button (Join-Label 'bgSave') 654 726 132 34
+$cancel = Add-Control Button (Join-Label 'bgCancel') 514 726 132 34
+$cancel.DialogResult = 'Cancel'
+$form.CancelButton = $cancel
+
+$ui=@{dirty=$false; loading=$false; root=''}
+function Update-Summary {
+  $count=@($boxes | Where-Object Checked).Count
+  $summary.Text=if ($count) { Join-Text 'bgSummary' @($count) } else { Join-Text 'bgSummaryNone' }
+}
+function Set-Choices([bool]$Enabled) {
+  $general.Enabled=$all.Enabled=$Enabled
+  foreach ($box in $boxes) { $box.Enabled=$Enabled -and $box.Tag.status -in 'Verified','Experimental' }
+}
+function Show-Choices([bool]$Visible) {
+  $guide.Visible=!$Visible
+  $summary.Visible=$choiceHelp.Visible=$general.Visible=$all.Visible=$Visible
+  foreach ($box in $boxes) { $box.Visible=$Visible }
+  # Backgrounds that are on can be turned off without the pack.
+  $off.Visible=$Visible -or @($saved.modules | Where-Object enabled).Count -gt 0
+}
+function Get-ModuleName($Row) {
+  $chinese,$en=Get-PlayerText "bg_$($Row.id)"
+  "$((Get-PlayerText "bgGroup$($Row.group)")[0])：$chinese  $en"
+}
+Set-Choices $false
+foreach ($box in $boxes) {
+  $box.Add_CheckedChanged({ if (!$ui.loading) { $ui.dirty=$true; Update-Summary } })
+}
+$save.Enabled = $false
+$path = Join-Path $State 'scenery.json'
+$saved = $null
+if (Test-Path -LiteralPath $path) {
+  $saved = Read-SceneryJson $path
+  if (!$saved.PSObject.Properties['schemaVersion'] -or $saved.schemaVersion -ne 2) {
+    $null=[Windows.Forms.MessageBox]::Show((Join-Text 'bgOldProfile' @($path)),$form.Text,'OK','Warning')
+    return
+  }
+  $folder.Text = $saved.packRoot
+}
+Show-Choices $false
+function Show-Inventory {
+  if (!(Confirm-SceneryRescan $ui.dirty {
+    [Windows.Forms.MessageBox]::Show($form,(Join-Text 'bgDiscard'),(Join-Text 'bgDiscardTitle' @() ' '),'YesNo','Question','Button2') -eq 'Yes'
+  })) {
+    $ui.loading=$true
+    $folder.Text=$ui.root
+    $ui.loading=$false
+    Set-Choices ([bool]$ui.root)
+    Show-Choices ([bool]$ui.root)
+    $save.Enabled=$true
+    $status.Text=Join-Text 'bgKept'
+    Update-Summary
+    return
+  }
+  $ui.loading=$true
+  $ui.dirty=$false
+  $ui.root=''
+  Set-Choices $false
+  Show-Choices $false
+  $summary.Text=''
+  foreach ($box in $boxes) { $box.Checked=$false; $box.Enabled=$false; $box.Tag=$null; $box.Text='' }
+  $save.Enabled=$false
+  $status.Text=Join-Text 'bgChecking'
+  $form.UseWaitCursor=$true
+  $form.Refresh()
+  try {
+    $typed=$folder.Text.Trim().Trim([char]34)
+    if ($typed -and !(Test-Path -LiteralPath $typed)) { $status.Text=Join-Text 'folderMissing' @($typed); return }
+    # Someone may go one folder too deep.
+    $above=if ($typed) { Split-Path $typed.TrimEnd('\') -Parent }
+    if ($above -and (Split-Path $typed.TrimEnd('\') -Leaf) -in 'mods','Disc1-4K','Discs2-4-4K' -and
+        (Test-Path -LiteralPath (Join-Path $above 'mods') -PathType Container)) { $folder.Text=$above }
+    $candidate=Resolve-SceneryPackInput $folder.Text
+    $rows = @(Get-SceneryInventory $candidate $State $JavaHome)
+    $folder.Text=$candidate
+    $ui.root=$candidate
+    for ($i=0; $i -lt $rows.Count; $i++) {
+      $row=$rows[$i]
+      $box=$boxes[$i]
+      $box.Tag=$row
+      $box.Text = "$(Get-ModuleName $row)  （$(Join-Label "bg$($row.status)")）"
+      $box.Enabled = $row.status -in 'Verified','Experimental'
+      $box.Checked = $box.Enabled -and @($saved.modules | Where-Object {
+        $_.id -ceq $row.id -and $_.enabled -and $_.sha256 -ceq $row.sha256
+      }).Count -eq 1
+    }
+    Set-Choices $true
+    Show-Choices $true
+    Update-Summary
+    $status.Text=Join-Text 'bgLegend'
+    $save.Enabled=$true
+  } catch { $status.Text=Join-Problem $_.Exception.Message } finally { $form.UseWaitCursor=$false; $ui.loading=$false }
+}
+@PACK_PICKER@
+$folder.Add_TextChanged({
+  if ($ui.loading) { return }
+  Set-Choices $false
+  Show-Choices $false
+  $save.Enabled=$false
+  $summary.Text=''
+  $status.Text=Join-Text 'bgPressScan'
+})
+$folder.Add_KeyDown({
+  if ($_.KeyCode -eq 'Enter') { $_.SuppressKeyPress=$true; Show-Inventory }
+})
+$browse.Add_Click({
+  $selected=Select-PackFolder
+  if ($selected) { $folder.Text=$selected; Show-Inventory }
+})
+$scan.Add_Click({ Show-Inventory })
+$off.Add_Click({
+  foreach ($box in $boxes) { $box.Checked=$false }
+  $ui.dirty=$true
+  $save.Enabled=$true
+  Update-Summary
+  # Without the pack the summary is hidden.
+  if ($guide.Visible) { $status.Text=Join-Text 'bgSummaryNone' }
+})
+$general.Add_Click({ foreach ($box in $boxes) { $box.Checked=($box.Tag.status -eq 'Verified' -and $box.Tag.group -eq 'General') } })
+$all.Add_Click({ foreach ($box in $boxes) { $box.Checked=($box.Tag.status -eq 'Verified') } })
+$save.Add_Click({
+  try {
+    $selection=@($boxes | Where-Object Checked | ForEach-Object { $_.Tag })
+    $approved=@()
+    if ($selection.Count -and (!$ui.root -or (Resolve-SceneryPackInput $folder.Text) -cne $ui.root)) {
+      $status.Text=Join-Text 'bgCheckAgain'
+      return
+    }
+    foreach ($row in $selection) {
+      if ($row.status -eq 'Experimental' -and !(Test-SceneryConsent $State $row)) {
+        $warning=Join-Text 'bgConsent' @((Get-ModuleName $row),$row.sha256) "`r`n`r`n"
+        if ([Windows.Forms.MessageBox]::Show($form,$warning,(Join-Text 'bgConsentTitle' @() ' / '),'YesNo','Warning','Button2') -ne 'Yes') { return }
+        $approved += $row.sha256
+      }
+      $leaf = @{disc1_scenery='Disc1-4K';later_scenery='Discs2-4-4K'}[$row.id]
+      if ($leaf) { $null = Resolve-SceneryPath (Join-Path $folder.Text $leaf) $true }
+    }
+    $preset = if (!$selection.Count) { 'off' } elseif ($selection.Count -eq 10) { 'complete' }
+      elseif ($selection.Count -eq 2 -and !($selection | Where-Object group -ne 'General')) { 'essentials' } else { 'custom' }
+    Save-SceneryProfile $State $ui.root $selection $approved $preset
+    $null=[Windows.Forms.MessageBox]::Show($form,(Join-Text 'bgSaved'),(Join-Text 'bgTitle' @() ' / '),'OK','Information')
+    $form.DialogResult = 'OK'
+  } catch { $status.Text=Join-Problem $_.Exception.Message }
+})
+$form.Add_Shown({ $form.Activate(); if ($folder.Text) { Show-Inventory } })
+try { [void]$form.ShowDialog() } finally { $form.Dispose() }

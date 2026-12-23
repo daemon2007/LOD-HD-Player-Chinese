@@ -4,12 +4,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        请不要上传光盘镜像、游戏文件、存档或 `launch.log`，截图里也请不要露出个人信息。
-        Please don't upload disc images, game files, saves or `launch.log`, or show personal details in screenshots.
+        请不要上传光盘镜像、游戏文件或存档。如果窗口里显示了记录文件的位置，可以附上那个文件；里面可能有你的文件夹名，请先看一下。截图里也请不要露出个人信息。
+        Please don't upload disc images, game files or saves. If the window showed where a log file is, you can attach that file; it may contain your folder names, so look through it first. Don't show personal details in screenshots.
   - type: input
     attributes:
       label: 版本 / Version
-      placeholder: "0.0.4"
+      placeholder: "0.1.9"
     validations:
       required: true
   - type: textarea

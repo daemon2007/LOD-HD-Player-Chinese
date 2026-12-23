@@ -1,0 +1,968 @@
+# Everything players see in the Chinese-disc build: Setup's questions, short messages, the log file and the shortcut.
+# build_player_chinese.py puts this after the shared Player functions. A function here replaces the shared one of the
+# same name. The shared code still does all checks and file work; its technical lines go to the log file.
+
+$playerHome = Join-Path $env:LOCALAPPDATA 'LOD HD Player Chinese Setup'
+$playerFolderName = 'LOD HD Player Chinese'
+$player = @{ log=$null; hide=$null; logPath=''; logged=0; reason=''; opened=$false; hidden=$false; changed=$false; empty=0; nearby=$null; native=$null; clicks=-1 }
+$playerUnattended = $env:LOD_HD_UNATTENDED -eq '1'
+
+# ---- Log file ----
+
+function Open-PlayerLog([string]$Name) {
+  try {
+    $folder = Join-Path $playerHome 'logs'
+    [void][IO.Directory]::CreateDirectory($folder)
+    Get-ChildItem -LiteralPath $folder -File -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 19 |
+      ForEach-Object { try { [IO.File]::Delete($_.FullName) } catch { } }
+    $path = Join-Path $folder "$Name-$([DateTime]::Now.ToString('yyyyMMdd-HHmmss'))-$PID.log"
+    $player.hide = Get-ProfilePattern $env:USERPROFILE
+    $player.log = [IO.StreamWriter]::new($path,$false,[Text.UTF8Encoding]::new($true))
+    $player.log.AutoFlush = $true
+    $player.logPath = $path
+  } catch { $player.log = $null }
+}
+
+# Finds the Windows user's folder however a program writes it: with \, \\ or /, percent-encoded as in a web address, and
+# with the short name Windows gives it, which the launcher uses when the account name is Chinese.
+function Get-ProfilePattern([string]$Folder) {
+  $Folder = $Folder.TrimEnd('\')
+  if ($Folder.Length -le 3) { return }
+  $paths = @($Folder)
+  try {
+    $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($Folder).ShortPath
+    $paths += $short,(Join-Path ([IO.Path]::GetDirectoryName($Folder)) ([IO.Path]::GetFileName($short)))
+  } catch { }
+  $patterns = foreach ($path in $paths | Where-Object { $_ } | Select-Object -Unique) {
+    $parts = for ($i = 0; $i -lt $path.Length; $i++) {
+      $letter = [string]$path[$i]
+      if ([char]::IsHighSurrogate($path[$i]) -and $i + 1 -lt $path.Length) { $i++; $letter += $path[$i] }
+      if ($letter -eq '\') { '(?:[\\/]|%5C|%2F)+' }
+      elseif ($letter -match '^[A-Za-z0-9]$') { $letter }
+      else {
+        $encoded = -join ([Text.Encoding]::UTF8.GetBytes($letter) | ForEach-Object { '%{0:X2}' -f $_ })
+        "(?:$([regex]::Escape($letter))|$encoded)"
+      }
+    }
+    -join $parts
+  }
+  return [regex]::new(($patterns -join '|'),'IgnoreCase, CultureInvariant')
+}
+
+# Players may send this file to someone. It never holds Discord account details or the Windows user name.
+function Write-PlayerLog([string]$Text) {
+  if (!$player.log -or $player.logged -gt 50MB) { return }
+  foreach ($line in $Text -split "`r?`n") {
+    # Colour codes first: they may stand before the prefix.
+    $line = $line -replace '\x1b(\[[0-?]*[ -/]*[@-~])?',''
+    # The Discord library prints lines such as: [VERBOSE] Received string "{"cmd":...,"user":{...}}"
+    if ($line -match '^\s*\[(VERBOSE|DEBUG|INFO|WARN|WARNING|ERROR)\] ' -or $line -match '(?i)discord|"(cmd|evt|nonce|username|avatar|email)\\*"\s*:|global_name') { continue }
+    if ($player.hide) { $line = $player.hide.Replace($line,'%USERPROFILE%') }
+    $player.logged += $line.Length + 2
+    try { $player.log.WriteLine($line) } catch { return }
+  }
+}
+
+# ---- Messages and questions ----
+
+function Show-PlayerLines([string[]]$Lines, [string]$Color = 'White') {
+  foreach ($line in $Lines) {
+    Write-PlayerLog $line
+    Microsoft.PowerShell.Utility\Write-Host $line -ForegroundColor $Color
+    if ($Color -eq 'White') { $Color = 'Gray' }
+  }
+}
+
+function Show-Player([string]$Key, [object[]]$Values = @(), [string]$Color = 'White') {
+  Show-PlayerLines (Get-PlayerText $Key $Values) $Color
+}
+
+function Show-PlayerGap { Microsoft.PowerShell.Utility\Write-Host '' }
+
+# Shared code reports through Write-Host and Read-Host. Known lines are shown in plain words, the rest is only logged.
+function Write-Host([Parameter(Position=0)]$Object) {
+  $known = @(Find-PlayerMessage ([string]$Object))
+  if ($known.Count) { Show-PlayerLines $known } else { Write-PlayerLog ([string]$Object) }
+}
+
+function Read-Host([Parameter(Position=0)]$Prompt) {
+  if ($Prompt) {
+    $known = @(Find-PlayerMessage ([string]$Prompt))
+    if (!$known.Count) { $known = @([string]$Prompt) }
+    Show-PlayerLines $known 'Cyan'
+  }
+  if ($playerUnattended) { return '' }
+  $answer = ([string](Microsoft.PowerShell.Utility\Read-Host)).Trim().Trim([char[]]@([char]34,[char]0x201c,[char]0x201d)).Trim()
+  # A Chinese keyboard may type full-width letters and digits.
+  if ($answer.Length -eq 1) { $answer = $answer.Normalize([Text.NormalizationForm]::FormKC) }
+  Write-PlayerLog "> $answer"
+  return $answer
+}
+
+function Stop-Player([string]$Key, [object[]]$Values = @()) {
+  $failure = [InvalidOperationException]::new((Get-PlayerText $Key $Values) -join "`n")
+  $failure.Data['player'] = $Key
+  throw $failure
+}
+
+function Read-PlayerAnswer([string]$Key) {
+  while ($true) {
+    Show-PlayerGap
+    $answer = Read-Host ((Get-PlayerText $Key) -join "`n")
+    if ($answer -ieq 'Q') { Stop-Player 'cancelled' }
+    if ($answer -ine 'T') { return $answer }
+    Switch-PlayerLanguage
+  }
+}
+
+# T switches between Simplified and Traditional at any question, for this and later starts.
+function Switch-PlayerLanguage {
+  $script:playerLanguages = @($(if ($playerLanguages[0] -ceq 'tw') { 'zh' } else { 'tw' }),'en')
+  $settings = Read-PlayerSettings
+  Save-PlayerSettings $settings.root $settings.shortcut $playerLanguages[0]
+  Show-PlayerGap
+  Show-Player 'setupTitle'
+}
+
+# For questions without a default. Many empty answers in a row mean nobody is typing.
+function Read-RequiredAnswer([string]$Key) {
+  $answer = Read-PlayerAnswer $Key
+  if ($answer) { $player.empty = 0 }
+  elseif ($playerUnattended -or ++$player.empty -ge 5) { Stop-Player 'cancelled' }
+  return $answer
+}
+
+function Show-PlayerProblem($Exception) {
+  Write-PlayerLog $Exception.Message
+  $lines = if ($Exception.Data['player']) { $Exception.Message -split "`n" } else { @(Find-PlayerMessage $Exception.Message) }
+  if (!$lines) { $lines = Get-PlayerText 'detail' @(($Exception.Message -split "`n")[0]) }
+  Show-PlayerLines $lines 'Yellow'
+}
+
+# Only ever called after the player asked for it, and only with the addresses in player-text.json.
+function Open-PlayerPage([string]$Address) {
+  try {
+    if ($env:LOD_HD_TEST_BROWSER) { [IO.File]::AppendAllText($env:LOD_HD_TEST_BROWSER,"$Address`n") }
+    else {
+      $start = [Diagnostics.ProcessStartInfo]::new($Address)
+      $start.UseShellExecute = $true
+      [void][Diagnostics.Process]::Start($start)
+    }
+    Show-Player 'pageOpened'
+  } catch { Show-Player 'pageNotOpened' @($Address) }
+}
+
+# ---- Windows features ----
+
+function Initialize-PlayerNative {
+  if ($null -ne $player.native) { return $player.native }
+  try {
+    if (!('LodPlayerNative' -as [type])) {
+      Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
+public static class LodPlayerNative {
+  [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
+  [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int id);
+  [DllImport("kernel32.dll")] static extern bool GetConsoleMode(IntPtr handle, out uint mode);
+  [DllImport("kernel32.dll")] static extern bool SetConsoleMode(IntPtr handle, uint mode);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+  public static void Show(int command) {
+    IntPtr window = GetConsoleWindow();
+    if (window != IntPtr.Zero) ShowWindow(window, command);
+  }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  struct ConsoleFont {
+    public uint Size, Index; public short Width, Height; public uint Family, Weight;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face;
+  }
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetCurrentConsoleFontEx(IntPtr output, bool max, ref ConsoleFont font);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool SetCurrentConsoleFontEx(IntPtr output, bool max, ref ConsoleFont font);
+  // The classic console's old bitmap font has no Chinese letters and shows question marks. Only this window changes.
+  public static void UseChineseFont() {
+    IntPtr output = GetStdHandle(-11);
+    ConsoleFont font = new ConsoleFont();
+    font.Size = (uint)Marshal.SizeOf(typeof(ConsoleFont));
+    if (!GetCurrentConsoleFontEx(output, false, ref font) || (font.Family & 4) != 0) return;
+    font.Index = 0; font.Width = 0; font.Height = (short)Math.Max(16, (int)font.Height); font.Family = 54; font.Weight = 400; font.Face = "NSimSun";
+    SetCurrentConsoleFontEx(output, false, ref font);
+  }
+  // In the classic console a click selects text, which pauses the program until a key is pressed.
+  // -1 turns that off and returns the old mode; any other value restores that mode.
+  public static long ClickSelect(long mode) {
+    IntPtr input = GetStdHandle(-10);
+    uint old;
+    if (!GetConsoleMode(input, out old)) return -1;
+    SetConsoleMode(input, mode < 0 ? (old & ~0x40u) | 0x80u : (uint)mode | 0x80u);
+    return old;
+  }
+  [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IShellLinkW {
+    void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size, IntPtr data, uint flags);
+    void GetIDList(out IntPtr list); void SetIDList(IntPtr list);
+    void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int size);
+    void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+    void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size);
+    void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string path);
+    void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int size);
+    void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string text);
+    void GetHotkey(out short key); void SetHotkey(short key);
+    void GetShowCmd(out int command); void SetShowCmd(int command);
+    void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size, out int icon);
+    void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int icon);
+    void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+    void Resolve(IntPtr window, uint flags);
+    void SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+  }
+  static object NewLink() { return Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"))); }
+  public static void WriteShortcut(string file, string target, string folder, string description) {
+    object link = NewLink();
+    try {
+      ((IShellLinkW)link).SetPath(target);
+      ((IShellLinkW)link).SetWorkingDirectory(folder);
+      ((IShellLinkW)link).SetDescription(description);
+      ((IPersistFile)link).Save(file, true);
+    } finally { Marshal.ReleaseComObject(link); }
+  }
+  public static string ReadShortcut(string file) {
+    object link = NewLink();
+    try {
+      ((IPersistFile)link).Load(file, 0);
+      StringBuilder path = new StringBuilder(1024);
+      ((IShellLinkW)link).GetPath(path, path.Capacity, IntPtr.Zero, 4);
+      return path.ToString();
+    } finally { Marshal.ReleaseComObject(link); }
+  }
+}
+'@
+    }
+    $player.native = $true
+  } catch {
+    Write-PlayerLog "Windows features are unavailable: $($_.Exception.Message)"
+    $player.native = $false
+  }
+  return $player.native
+}
+
+# Closing this window ends the game at once, so it is minimized instead of hidden: it can always be found again.
+function Set-PlayerWindow([bool]$Minimized) {
+  if ($playerUnattended -or $player.hidden -eq $Minimized -or !(Initialize-PlayerNative)) { return }
+  # 7: minimize without taking the focus from the game. 9: restore.
+  [LodPlayerNative]::Show($(if ($Minimized) { 7 } else { 9 }))
+  $player.hidden = $Minimized
+}
+
+# A click in the window must not pause the work. While Setup asks questions, clicks stay as they are, for pasting.
+function Set-PlayerClicks([bool]$Allowed) {
+  if ($playerUnattended -or $Allowed -ne ($player.clicks -ge 0) -or !(Initialize-PlayerNative)) { return }
+  if ($Allowed) { [void][LodPlayerNative]::ClickSelect($player.clicks); $player.clicks = -1 }
+  else { $player.clicks = [LodPlayerNative]::ClickSelect(-1) }
+}
+
+# ---- Desktop shortcut ----
+
+# The shortcut's name depends on the language, so there is one possible path per language. The current one is first.
+function Get-ShortcutPaths {
+  # Windows gives the real desktop here, also when it has been moved to OneDrive.
+  $desktop = if ($env:LOD_HD_TEST_DESKTOP) { $env:LOD_HD_TEST_DESKTOP } else { [Environment]::GetFolderPath('Desktop') }
+  if (!$desktop -or ![IO.Directory]::Exists($desktop)) { return }
+  $names = $playerTexts.text.shortcutName
+  foreach ($name in @($names.($playerLanguages[0]),$names.zh,$names.tw) | Select-Object -Unique) { Join-Path $desktop "$name.lnk" }
+}
+
+function Test-OwnShortcut([string]$Path, [string]$Root) {
+  try { return [LodPlayerNative]::ReadShortcut($Path) -ieq (Join-Path $Root 'Play HD.cmd') } catch { return $false }
+}
+
+function Add-PlayerShortcut([string]$Root) {
+  if ((Read-PlayerSettings).shortcut -ceq 'no' -or $playerUnattended -or !(Initialize-PlayerNative)) { return }
+  $paths = @(Get-ShortcutPaths)
+  if (!$paths.Count) { return }
+  foreach ($path in $paths) { if ([IO.File]::Exists($path) -and (Test-OwnShortcut $path $Root)) { return } }
+  $path = $paths[0]
+  if (Test-Path -LiteralPath $path) { Show-Player 'shortcutTaken'; return }
+  Show-PlayerGap
+  if ((Read-Host ((Get-PlayerText 'shortcutPrompt') -join "`n")) -ieq 'N') { Save-PlayerSettings $Root 'no'; return }
+  try {
+    [LodPlayerNative]::WriteShortcut($path,(Join-Path $Root 'Play HD.cmd'),$Root,'LOD HD Player Chinese')
+    Show-Player 'shortcutMade' @([IO.Path]::GetFileNameWithoutExtension($path))
+  } catch {
+    Write-PlayerLog $_.Exception.Message
+    Show-Player 'shortcutFailed'
+  }
+}
+
+function Remove-PlayerShortcut([string]$Root) {
+  if (!(Initialize-PlayerNative)) { return }
+  foreach ($path in Get-ShortcutPaths) {
+    try { if ([IO.File]::Exists($path) -and (Test-OwnShortcut $path $Root)) { [IO.File]::Delete($path) } } catch { Write-PlayerLog $_.Exception.Message }
+  }
+}
+
+# ---- Remembering the install folder ----
+
+function Read-PlayerSettings {
+  try {
+    $value = [IO.File]::ReadAllText((Join-Path $playerHome 'install.json'),$utf8) | ConvertFrom-Json
+    return @{ root=[string]$value.root; shortcut=[string]$value.shortcut; language=[string]$value.language }
+  } catch { return @{ root=''; shortcut=''; language='' } }
+}
+
+function Save-PlayerSettings([string]$Root, [string]$Shortcut, [string]$Language = (Read-PlayerSettings).language) {
+  try {
+    [void][IO.Directory]::CreateDirectory($playerHome)
+    Write-Record (Join-Path $playerHome 'install.json') @{ root=$Root; shortcut=$Shortcut; language=$Language }
+  } catch { Write-PlayerLog "The install folder could not be remembered: $($_.Exception.Message)" }
+}
+
+function Get-InstallInfo([string]$Folder) {
+  try {
+    $marker = [IO.Path]::Combine($Folder,'.hd-control','identity')
+    if (![IO.File]::Exists($marker)) { return }
+    $identity = [IO.File]::ReadAllText($marker)
+    if ($identity -ceq 'sc-hd-player-chinese-uninstalled-v1') { return @{ path=$Folder; state='removed'; version='' } }
+    if ($identity -cnotmatch '^sc-hd-player-chinese-v([0-9.]+)-beta$') { return @{ path=$Folder; state='other'; version='' } }
+    $version = $Matches[1]
+    $active = [IO.Path]::Combine($Folder,'.hd-control','active.json')
+    if (![IO.File]::Exists($active)) { return @{ path=$Folder; state='unfinished'; version=$version } }
+    if (([IO.File]::ReadAllText($active) | ConvertFrom-Json).release -cmatch '^sc-hd-player-chinese-v([0-9.]+)-beta$') { $version = $Matches[1] }
+    return @{ path=$Folder; state='installed'; version=$version }
+  } catch { return }
+}
+
+# ---- Looking in the usual places. Whole drives are never searched. ----
+
+function Get-SubFolders([string]$Folder) {
+  try {
+    Get-ChildItem -LiteralPath $Folder -Directory -ErrorAction Stop |
+      Where-Object { !($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 300 | ForEach-Object FullName
+  } catch { }
+}
+
+# The folders directly on each fixed drive.
+function Get-DriveFolders {
+  # Tests set this so that they never look at the real PC.
+  if ($env:LOD_HD_TEST_PLACES) { return }
+  foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+    if ($drive.DriveType -eq 'Fixed' -and $drive.IsReady) { Get-SubFolders $drive.RootDirectory.FullName }
+  }
+}
+
+function Get-UsualPlaces {
+  if ($env:LOD_HD_TEST_PLACES) { return @($env:LOD_HD_TEST_PLACES -split ';') }
+  $downloads = ''
+  try {
+    $downloads = [string](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction Stop).'{374DE290-123F-4565-9164-39C4925E467B}'
+  } catch { }
+  if (!$downloads) { $downloads = Join-Path $env:USERPROFILE 'Downloads' }
+  [Environment]::ExpandEnvironmentVariables($downloads)
+  [Environment]::GetFolderPath('Desktop')
+  [Environment]::GetFolderPath('MyDocuments')
+  Get-DriveFolders | Where-Object { [IO.Path]::GetFileName($_) -match '(?i)game|lod|dragoon|severed|psx|ps1|jdk|java|\u6e38\u620f|\u904a\u6232|\u9f99|\u9f8d' }
+}
+
+# Folders next to Setup and in the usual places, with their subfolders two levels down.
+function Get-NearbyFolders([string]$Media) {
+  if ($player.nearby) { return $player.nearby }
+  $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+  $list = [Collections.Generic.List[string]]::new()
+  $beside = [IO.Path]::GetDirectoryName($Media)
+  $level = @(@($beside) + @(Get-UsualPlaces) | Where-Object { $_ -and $_.TrimEnd('\').Length -gt 2 })
+  for ($depth = 0; $depth -lt 3; $depth++) {
+    $next = [Collections.Generic.List[string]]::new()
+    foreach ($folder in $level) {
+      $folder = $folder.TrimEnd('\')
+      if ($list.Count -ge 2000 -or $folder -ieq $Media -or ![IO.Directory]::Exists($folder) -or !$seen.Add($folder)) { continue }
+      $list.Add($folder)
+      if ($depth -lt 2) { foreach ($child in Get-SubFolders $folder) { $next.Add($child) } }
+    }
+    $level = $next
+  }
+  Write-PlayerLog "Looked in $($list.Count) nearby folders."
+  $player.nearby = $list.ToArray()
+  return $player.nearby
+}
+
+function Find-PlayerInstalls([string]$Default, [string]$Media) {
+  $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+  $found = foreach ($folder in @((Read-PlayerSettings).root,$Default) + @(Get-DriveFolders) + @(Get-NearbyFolders $Media)) {
+    if (!$folder -or !$seen.Add($folder.TrimEnd('\'))) { continue }
+    $info = Get-InstallInfo $folder.TrimEnd('\')
+    if ($info -and $info.state -ne 'other') { $info }
+  }
+  foreach ($state in 'installed','unfinished','removed') { $found | Where-Object { $_.state -eq $state } }
+}
+
+# ---- Setup question 1: where to install ----
+
+function Test-PlayerWritable([string]$Folder) {
+  $at = $Folder
+  while ($at -and ![IO.Directory]::Exists($at)) { $at = [IO.Path]::GetDirectoryName($at) }
+  if (!$at) { return $false }
+  $probe = Join-Path $at ('.lod-hd-' + [Guid]::NewGuid().ToString('N'))
+  try { [void][IO.Directory]::CreateDirectory($probe); [IO.Directory]::Delete($probe); return $true } catch { return $false }
+}
+
+function Test-FolderUsed([string]$Folder) {
+  return [IO.File]::Exists($Folder) -or ([IO.Directory]::Exists($Folder) -and
+    @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0)
+}
+
+# The folder to use for what the player entered, or nothing after saying why it can't be used.
+function Resolve-InstallFolder([string]$Answer, [string]$Media) {
+  try { $folder = (Get-Ordinary $Answer -MayBeMissing).TrimEnd('\') } catch {
+    if ($_.Exception.Message -match '^Reparse point') { Show-PlayerProblem $_.Exception } else { Show-Player 'installBadPath' @() 'Yellow' }
+    return
+  }
+  if ($folder.Length -eq 2) { $folder += '\' }
+  if ([IO.File]::Exists($folder)) { Show-Player 'installIsFile' @($folder) 'Yellow'; return }
+  $drive = [IO.Path]::GetPathRoot($folder)
+  if (![IO.Directory]::Exists($drive)) { Show-Player 'driveMissing' @($drive) 'Yellow'; return }
+  $child = Join-Path $folder $playerFolderName
+  $info = Get-InstallInfo $folder
+  if ($info -and $info.state -eq 'other') { Show-Player 'installNormalPlayer' @() 'Yellow'; return }
+  if ($info) { return $folder }
+  $info = Get-InstallInfo $child
+  if ($info -and $info.state -ne 'other') { return $child }
+  if ($folder.Length -eq 3 -or (Test-FolderUsed $folder)) { $folder = $child }
+  if ((Test-FolderUsed $folder)) { Show-Player 'installNotEmpty' @($folder) 'Yellow'; return }
+  try { Assert-Separate $folder $Media } catch { Show-Player 'installIsMedia' @() 'Yellow'; return }
+  if (!(Test-PlayerWritable $folder)) { Show-Player 'installNotWritable' @($folder) 'Yellow'; return }
+  # About 4 GB for the Player, and 5 GB while the discs are unpacked next to it.
+  $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($folder))
+  if ($drive.AvailableFreeSpace -lt 9GB) {
+    Show-Player 'installNoSpace' @($drive.Name,9,[Math]::Floor($drive.AvailableFreeSpace / 1GB)) 'Yellow'
+    return
+  }
+  if ($folder -ieq $child) { Show-Player 'installSubfolder' @($folder) }
+  return $folder
+}
+
+function Select-InstallRoot([string]$Default, [string]$Media) {
+  $found = @(Find-PlayerInstalls $Default $Media)
+  if ($Action -ne 'Setup' -or $playerUnattended) {
+    if ($found.Count) { return $found[0].path }
+    return $Default
+  }
+  while ($true) {
+    Show-PlayerGap
+    if ($found.Count -eq 1) {
+      $key = @{ installed='installFound'; unfinished='installUnfinished'; removed='installRemoved' }[$found[0].state]
+      Show-Player $key @($found[0].path,$found[0].version)
+      $answer = Read-PlayerAnswer "${key}Prompt"
+    } elseif ($found.Count) {
+      Show-Player 'installSeveral'
+      for ($i = 0; $i -lt $found.Count; $i++) { Show-PlayerLines @("  $($i + 1). $($found[$i].path)  $($found[$i].version)") }
+      $answer = Read-PlayerAnswer 'installSeveralPrompt'
+    } else {
+      Show-Player 'installNew' @($Default)
+      Show-Player 'installOlder'
+      $answer = Read-PlayerAnswer 'installNewPrompt'
+    }
+    if ($found.Count) {
+      if (!$answer) { return $found[0].path }
+      if ($answer -match '^[0-9]{1,2}$' -and [int]$answer -ge 1 -and [int]$answer -le $found.Count) { return $found[[int]$answer - 1].path }
+    } elseif (!$answer) { $answer = $Default }
+    $folder = Resolve-InstallFolder $answer $Media
+    if ($folder) { return $folder }
+    if ($answer -ieq $Default -and ++$player.empty -ge 5) { Stop-Player 'cancelled' }
+  }
+}
+
+# ---- Setup question 2: Severed Chains 3.0.0, Java 25 and the discs ----
+
+# What is wrong with this Severed Chains folder: nothing, or the first missing, linked, cloud-only or different file.
+function Test-Support([string]$Folder, $Locals) {
+  foreach ($entry in $Locals) {
+    $path = Join-Path $Folder $entry.path.Substring(6).Replace('/','\')
+    if (![IO.File]::Exists($path)) { return @{ key='supportFileMissing'; path=$path } }
+    # Opening a file that is only in the cloud would download it, and the install refuses links later.
+    try { [void](Get-Ordinary $path) } catch { return @{ key='supportFileAway'; path=$path } }
+    if ([int][IO.File]::GetAttributes($path) -band 0x441000) { return @{ key='supportFileAway'; path=$path } }
+    if (!(Test-Exact $path $entry)) { return @{ key='supportFileDifferent'; path=$path } }
+  }
+}
+
+# The entered folder, the one above it, or one inside it, whichever is right.
+function Resolve-Nearby([string]$Answer, [scriptblock]$Test) {
+  $folder = (Get-Ordinary $Answer).TrimEnd('\')
+  if ([IO.File]::Exists($folder)) { $folder = [IO.Path]::GetDirectoryName($folder) }
+  foreach ($candidate in @($folder,[IO.Path]::GetDirectoryName($folder)) + @(Get-SubFolders $folder)) {
+    if ($candidate -and (& $Test $candidate)) { return $candidate }
+  }
+}
+
+function Test-Apart([string]$Left, [string]$Right) {
+  try { Assert-Separate $Left $Right; return $true } catch { return $false }
+}
+
+function Assert-Folder([string]$Answer) {
+  $folder = Get-Ordinary $Answer -MayBeMissing
+  if (![IO.Directory]::Exists($folder) -and ![IO.File]::Exists($folder)) { Stop-Player 'folderMissing' @($folder) }
+}
+
+# Inside a question: show what was wrong and ask again. Q still leaves Setup.
+function Show-AnswerProblem($Exception) {
+  if ($Exception.Data['player'] -ceq 'cancelled') { throw $Exception }
+  Show-PlayerProblem $Exception
+}
+
+function Select-Support($Locals, [string]$Root, [string]$Media, [bool]$Change) {
+  if (!$Change) {
+    foreach ($folder in Get-NearbyFolders $Media) {
+      if ([IO.File]::Exists((Join-Path $folder 'gfx\intro.mp4')) -and (Test-Apart $folder $Root) -and !(Test-Support $folder $Locals)) { return $folder }
+    }
+    Show-PlayerGap
+    Show-Player 'supportMissing'
+    Show-Player 'supportHelp'
+  }
+  while ($true) {
+    $answer = Read-RequiredAnswer 'supportPrompt'
+    if ($answer -ieq 'D') { Open-PlayerPage $playerTexts.links.support; continue }
+    if (!$answer) { continue }
+    try {
+      Assert-Folder $answer
+      $folder = Resolve-Nearby $answer { param($at) !(Test-Support $at $Locals) }
+      if ($folder) {
+        if (!(Test-Apart $folder $Root)) { Stop-Player 'folderOverlap' @($folder) }
+        return $folder
+      }
+      if ([IO.File]::Exists((Get-Ordinary $answer))) {
+        Show-Player 'installIsFile' @($answer) 'Yellow'
+        Show-Player 'supportHelp'
+        continue
+      }
+      # Name the file in the folder that looks most like Severed Chains.
+      $folder = Resolve-Nearby $answer { param($at) [IO.Directory]::Exists((Join-Path $at 'gfx')) }
+      if (!$folder) { $folder = (Get-Ordinary $answer).TrimEnd('\') }
+      $problem = Test-Support $folder $Locals
+      Show-Player $problem.key @($problem.path) 'Yellow'
+      Show-Player 'supportHelp'
+    } catch { Show-AnswerProblem $_.Exception }
+  }
+}
+
+function Test-Java([string]$Folder, [string]$Root) {
+  try {
+    if (![IO.File]::Exists((Join-Path $Folder 'bin\java.exe'))) { return $false }
+    Assert-Java (Get-Ordinary $Folder)
+    Assert-Separate $Root $Folder
+    return $true
+  } catch { return $false }
+}
+
+function Find-Java([string]$Root, [string]$Media, [string]$Support) {
+  $folders = @()
+  if ($Support) { $folders += Join-Path $Support 'jdk25' }
+  if ($env:JAVA_HOME) { $folders += $env:JAVA_HOME }
+  if (!$env:LOD_HD_TEST_PLACES) {
+    foreach ($vendor in 'Amazon Corretto','Java','Eclipse Adoptium','Microsoft','Zulu','BellSoft','Semeru') {
+      $folders += @(Get-SubFolders (Join-Path $env:ProgramFiles $vendor) | Sort-Object -Descending)
+    }
+  }
+  foreach ($folder in $folders + @(Get-NearbyFolders $Media)) { if (Test-Java $folder $Root) { return $folder.TrimEnd('\') } }
+}
+
+function Select-Java([string]$Root, [string]$Media, [string]$Support, [bool]$Change) {
+  if (!$Change) {
+    $folder = Find-Java $Root $Media $Support
+    if ($folder) { return $folder }
+    Show-PlayerGap
+    Show-Player 'javaMissing'
+    Show-Player 'javaHelp'
+  }
+  while ($true) {
+    $answer = Read-RequiredAnswer 'javaPrompt'
+    if ($answer -ieq 'D') { Open-PlayerPage $playerTexts.links.java; continue }
+    if (!$answer) { continue }
+    try {
+      Assert-Folder $answer
+      $folder = Resolve-Nearby $answer { param($at) Test-Java $at $Root }
+      if ($folder) { return $folder }
+      Show-Player 'javaWrong' @($answer) 'Yellow'
+    } catch { Show-AnswerProblem $_.Exception }
+  }
+}
+
+function Get-DiscNumber([string]$Volume) { return [Array]::IndexOf($discVolumes,$Volume) + 1 }
+
+# Why a file isn't one of the four discs. Extra audio tracks and unrelated files give no reason.
+function Get-DiscProblem([string]$Label, [string]$Path) {
+  try {
+    $info = Get-DiscImageInfo $Path
+    if (!$info -or $info.System -cne 'PLAYSTATION') { return }
+    if ($info.Layout -cne 'Raw') { return ((Get-PlayerText 'discFormat' @($Label)) -join "`n") }
+    if ($info.Volume -cnotin $discVolumes) { return ((Get-PlayerText 'discOther' @($Label,$info.Volume)) -join "`n") }
+  } catch { return ((Get-PlayerText 'discUnreadable' @($Label)) -join "`n") }
+}
+
+function Test-ChineseFiles([string]$Files) {
+  try {
+    return [IO.File]::ReadAllText((Join-Path $Files 'disc-region')).Trim() -ceq 'scps-10119-zh-v1' -and
+      [IO.File]::ReadAllText((Join-Path $Files 'version')).Trim() -ceq '5'
+  } catch { return $false }
+}
+
+# The four images in this folder and its subfolders, in disc order.
+function Find-DiscImages([string]$Folder) {
+  $folderPath = Get-Ordinary $Folder
+  $found = @{}
+  $problems = [Collections.Generic.List[string]]::new()
+  foreach ($file in Get-ChildItem -LiteralPath $folderPath -File -Recurse -Filter '*.bin' -ErrorAction SilentlyContinue) {
+    $path = Get-Ordinary $file.FullName
+    try { $volume = Read-DiscVolume $path } catch { $volume = '' }
+    if ($volume -cnotin $discVolumes) {
+      $why = Get-DiscProblem $file.Name $path
+      if ($why) { $problems.Add($why) }
+      continue
+    }
+    if ($found.ContainsKey($volume)) { Stop-Player 'discTwice' @((Get-DiscNumber $volume)) }
+    $found.Add($volume,$path)
+  }
+  $missing = @($discVolumes | Where-Object { !$found.ContainsKey($_) })
+  if ($missing.Count) {
+    $numbers = @($missing | ForEach-Object { "$(Get-DiscNumber $_) ($_)" }) -join ', '
+    $lines = @(Get-PlayerText 'discsNotFound' @($numbers))
+    if (@(Get-ChildItem -LiteralPath $folderPath -File -Recurse -Filter '*.iso' -ErrorAction SilentlyContinue | Select-Object -First 1).Count) {
+      $lines += Get-PlayerText 'discIso'
+    }
+    $failure = [InvalidOperationException]::new(($lines + @($problems | Select-Object -First 4)) -join "`n")
+    $failure.Data['player'] = 'discsNotFound'
+    throw $failure
+  }
+  foreach ($volume in $discVolumes) { $found[$volume] }
+}
+
+# Looks for exactly one copy of each disc: in one folder, or in the folders directly inside it.
+function Find-NearbyDiscs([string]$Root, [string]$Media) {
+  $byFolder = @{}
+  $folders = [Collections.Generic.List[string]]::new()
+  $count = 0
+  foreach ($folder in Get-NearbyFolders $Media) {
+    if (!(Test-Apart $folder $Root)) { continue }
+    foreach ($file in Get-ChildItem -LiteralPath $folder -File -Filter '*.bin' -ErrorAction SilentlyContinue) {
+      # Files that are only in the cloud would be downloaded by reading them.
+      if ($file.Length -lt 40000 -or ([int]$file.Attributes -band 0x441000) -or ++$count -gt 1000) { continue }
+      try { $volume = Read-DiscVolume (Get-Ordinary $file.FullName) } catch { continue }
+      if ($volume -cnotin $discVolumes) { continue }
+      if (!$byFolder.ContainsKey($folder)) { $byFolder[$folder] = @(); $folders.Add($folder) }
+      $byFolder[$folder] += @{ volume=$volume; path=$file.FullName }
+    }
+  }
+  $candidates = @($folders | ForEach-Object { ,@($_,@($_)) }) + @($folders | ForEach-Object { [IO.Path]::GetDirectoryName($_) } | Select-Object -Unique |
+    ForEach-Object { $parent = $_; ,@($parent,@($folders | Where-Object { $_ -ieq $parent -or [IO.Path]::GetDirectoryName($_) -ieq $parent })) })
+  foreach ($candidate in $candidates) {
+    $discs = @($candidate[1] | ForEach-Object { $byFolder[$_] })
+    if ($discs.Count -ne 4 -or @($discs | ForEach-Object { $_.volume } | Select-Object -Unique).Count -ne 4) { continue }
+    return @{ folder=$candidate[0]; discs=@(foreach ($volume in $discVolumes) { ($discs | Where-Object { $_.volume -ceq $volume }).path }) }
+  }
+}
+
+# The game data: files unpacked by an earlier Setup if they are still there, otherwise the four disc images.
+function Find-GameData([string]$Root, [string]$Media, [string]$Support) {
+  $parent = [IO.Path]::GetDirectoryName($Root)
+  $folders = @(if ($parent) {
+    Get-ChildItem -LiteralPath $parent -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -match ('^' + [regex]::Escape([IO.Path]::GetFileName($Root)) + ' Retail Data( [0-9]+)?$') } |
+      Sort-Object LastWriteTime -Descending | ForEach-Object { Join-Path $_.FullName 'files' }
+  })
+  if ($Support) { $folders += Join-Path $Support 'files' }
+  foreach ($folder in $folders) { if (Test-ChineseFiles $folder) { return @{ files=$folder } } }
+  return (Find-NearbyDiscs $Root $Media)
+}
+
+function Select-GameData([string]$Root, [string]$Media, [string]$Support, [bool]$Change) {
+  if (!$Change) {
+    $data = Find-GameData $Root $Media $Support
+    if ($data) { return $data }
+    Show-PlayerGap
+    Show-Player 'discsMissing'
+  }
+  Show-Player 'discsHelp'
+  while ($true) {
+    $answer = Read-RequiredAnswer 'discsPrompt'
+    if (!$answer) { continue }
+    try {
+      Assert-Folder $answer
+      $folder = (Get-Ordinary $answer).TrimEnd('\')
+      if ([IO.File]::Exists($folder)) { $folder = [IO.Path]::GetDirectoryName($folder) }
+      if (!(Test-Apart $folder $Root)) { Stop-Player 'folderOverlap' @($folder) }
+      foreach ($files in $folder,(Join-Path $folder 'files')) {
+        if (Test-ChineseFiles $files) { return @{ files=(Assert-GameFiles $files $Root) } }
+      }
+      return @{ folder=$folder; discs=@(Find-DiscImages $folder) }
+    } catch { Show-AnswerProblem $_.Exception }
+  }
+}
+
+function Assert-GameFiles([string]$Files, [string]$Root) {
+  $path = Get-Ordinary $Files
+  if ([IO.Path]::GetFileName($path) -cne 'files' -or !(Test-ChineseFiles $path)) { Stop-Player 'filesWrong' @($path) }
+  Assert-Separate $Root ([IO.Path]::GetDirectoryName($path))
+  return $path
+}
+
+function Initialize-PlayerSetup($receipt, [string]$root, [string]$media, [string]$archivePath) {
+  # An older unfinished install is set aside, so nothing in it counts as already installed.
+  $locals = @($index.files | Where-Object { $_.kind -ceq 'local' -and ($unfinished -or
+    (!(Test-Exact (Get-Member $root $_.path) $_) -and !(Test-Exact (Get-Member $control ('stage/' + $_.path)) $_))) })
+  if (($DiscFolder -and ($DiscImages -or $RetailFiles)) -or ($DiscImages -and $RetailFiles)) { throw 'Use DiscFolder, DiscImages, or RetailFiles by itself.' }
+  $data = $null
+  if ($DiscFolder) { $data = @{ folder=$DiscFolder; discs=@(Find-DiscImages $DiscFolder) } }
+  elseif ($DiscImages) { $data = @{ folder=[IO.Path]::GetDirectoryName([string]$DiscImages[0]); discs=$DiscImages } }
+  elseif ($RetailFiles) { $data = @{ files=(Assert-GameFiles $RetailFiles $root) } }
+  # An update asks nothing. A new install shows what it will use, unless every folder was given.
+  $given = $LocalSupport -and $JavaHome -and $data
+  $confirm = !$receipt -and !$playerUnattended -and !$given
+  if ($confirm) { Show-PlayerGap; Show-Player 'looking' }
+
+  # Folders given on the command line are used as they are, or refused.
+  $support = ''
+  if ($LocalSupport) {
+    $support = Get-Ordinary $LocalSupport
+    Assert-Separate $root $support
+    $problem = Test-Support $support $locals
+    if ($problem) { Stop-Player $problem.key @($problem.path) }
+  } elseif ($locals.Count) { $support = Select-Support $locals $root $media $false }
+
+  if ($JavaHome) {
+    $jdk = Get-Ordinary $JavaHome
+    if (!(Test-Java $jdk $root)) { Stop-Player 'javaWrong' @($jdk) }
+  } elseif ($receipt -and (Test-Java $receipt.java $root)) { $jdk = $receipt.java }
+  else { $jdk = Select-Java $root $media $support $false }
+
+  if (!$data -and $receipt) {
+    if (Test-ChineseFiles $receipt.native) { $data = @{ files=(Assert-GameFiles $receipt.native $root) } }
+    else { Show-Player 'nativeAsk' @($receipt.native) 'Yellow' }
+    while (!$data) {
+      $answer = Read-RequiredAnswer 'nativePrompt'
+      if (!$answer) { continue }
+      try {
+        Assert-Folder $answer
+        $files = if (Test-ChineseFiles (Join-Path $answer 'files')) { Join-Path $answer 'files' } else { $answer }
+        $data = @{ files=(Assert-GameFiles $files $root) }
+      } catch { Show-AnswerProblem $_.Exception }
+    }
+  } elseif (!$data) { $data = Select-GameData $root $media $support $false }
+
+  while ($true) {
+    if ($confirm) {
+      Show-PlayerGap
+      Show-Player 'summary'
+      Show-Player 'summaryRoot' @($root)
+      if ($support) { Show-Player 'summarySupport' @($support) } else { Show-Player 'summarySupportInstalled' }
+      Show-Player 'summaryJava' @($jdk)
+      if ($data.files) { Show-Player 'summaryFiles' @($data.files) } else { Show-Player 'summaryDiscs' @($data.folder) }
+      $choice = Read-PlayerAnswer 'summaryPrompt'
+      if ($choice) {
+        if ($choice -eq '1' -and $locals.Count) { $support = Select-Support $locals $root $media $true }
+        elseif ($choice -eq '2') { $jdk = Select-Java $root $media $support $true }
+        elseif ($choice -eq '3') { $data = Select-GameData $root $media $support $true }
+        continue
+      }
+    }
+    if ($data.files) { $selection = $null; break }
+    try {
+      $target = if ($NativeDestination) { $NativeDestination } else { Get-DefaultExtractionFolder $root }
+      $selection = Get-DiscSelection $data.discs $target $root @($root,$jdk,$media,$support,$archivePath)
+      break
+    } catch {
+      if (!$confirm) { throw }
+      Show-PlayerProblem $_.Exception
+      if (++$player.empty -ge 5) { Stop-Player 'cancelled' }
+    }
+  }
+  Save-PlayerSettings $root (Read-PlayerSettings).shortcut
+  $player.changed = $true
+  Set-PlayerClicks $false
+  Show-PlayerGap
+  Show-Player $(if ($receipt -and $receipt.index -cne $indexPin) { 'updating' } else { 'installing' })
+  return @{ Jdk=$jdk; Retail=$data.files; Support=$support; Discs=$selection }
+}
+
+# ---- Running Java: its output goes to the log file ----
+
+function Set-PlayerReason([string]$Message) {
+  Write-PlayerLog $Message
+  # Java's own explanation is better than "Java exited 2".
+  if (!$player.reason) { $player.reason = $Message }
+}
+
+function Invoke-Release($Index, [string]$Root, [string]$Jdk, [hashtable]$Mode) {
+  $launcher = Get-Launcher $Index $Root
+  if (!$Mode.ExtractionRoot) {
+    if ($Mode.VerifyOnly) { Show-Player 'checking' }
+    else { Show-Player 'starting'; Show-Player 'keepOpen' }
+  }
+  $global:LASTEXITCODE = 0
+  $player.reason = ''
+  & $launcher -JavaHome $Jdk -State (Join-Path $Root 'state') -TrustedRuntimeLockSha256 $Index.runtime_lock_sha256 -ChineseDiscs @Mode
+  if ($LASTEXITCODE -ne 0) { throw $(if ($player.reason) { $player.reason } else { "Portable launcher exited $LASTEXITCODE." }) }
+}
+
+function Show-PlayerMinutes([int]$Minutes) {
+  if ([Console]::IsOutputRedirected) { return }
+  # [Console]::Write would use the console's code page and show Chinese as ??? on an English Windows.
+  try { Microsoft.PowerShell.Utility\Write-Host ("`r   " + ((Get-PlayerText 'minutes' @($Minutes)) -join ' / ') + '   ') -NoNewline } catch { }
+}
+
+function Invoke-PlayerJava($Start, [ValidateSet('unpack','check','play')][string]$Mode) {
+  $Start.RedirectStandardOutput = $true
+  $Start.RedirectStandardError = $true
+  $Start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
+  $Start.StandardErrorEncoding = [Text.UTF8Encoding]::new($false)
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $lastTick = $lastLine = 0
+  $minutes = 0
+  $process = [Diagnostics.Process]::Start($Start)
+  try {
+    $readers = $process.StandardOutput,$process.StandardError
+    $never = [Threading.Tasks.TaskCompletionSource[string]]::new().Task
+    $tasks = [Threading.Tasks.Task[]]@($readers[0].ReadLineAsync(),$readers[1].ReadLineAsync())
+    $open = 2
+    while ($open) {
+      [void][Threading.Tasks.Task]::WaitAny($tasks,500)
+      # Both, every time: WaitAny prefers the first, and a full error pipe would stop Java.
+      foreach ($at in 0,1) {
+        if (!$tasks[$at].IsCompleted) { continue }
+        $line = $tasks[$at].Result
+        if ($null -eq $line) { $tasks[$at] = $never; $open--; continue }
+        $lastLine = $clock.ElapsedMilliseconds
+        Write-PlayerLog $line
+        if ($line -cmatch ' preflight failure: (.+)$' -or ($Mode -eq 'unpack' -and $line -cmatch 'Exception: (.+)$')) { $player.reason = $Matches[1] }
+        $tasks[$at] = $readers[$at].ReadLineAsync()
+      }
+      if ($clock.ElapsedMilliseconds - $lastTick -lt 500) { continue }
+      $lastTick = $clock.ElapsedMilliseconds
+      # Another program may keep the pipes open after Java has ended.
+      if ($process.HasExited -and $lastTick - $lastLine -gt 3000) { break }
+      if ($Mode -eq 'play') {
+        if (!$player.opened) {
+          $process.Refresh()
+          if (!$process.HasExited -and $process.MainWindowHandle -ne [IntPtr]::Zero) { $player.opened = $true; Set-PlayerWindow $true }
+        }
+      } elseif ([int][Math]::Floor($clock.Elapsed.TotalMinutes) -gt $minutes) {
+        $minutes = [int][Math]::Floor($clock.Elapsed.TotalMinutes)
+        Show-PlayerMinutes $minutes
+      }
+    }
+    $process.WaitForExit()
+    if ($minutes -and ![Console]::IsOutputRedirected) { Show-PlayerGap }
+    return $process.ExitCode
+  } finally {
+    $process.Dispose()
+  }
+}
+
+# Shown when the 4K backgrounds can't be used for this start. The launcher calls it.
+$sceneryPromptHandler = {
+  param([string]$Reason)
+  Write-PlayerLog "Backgrounds: $Reason"
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
+  [Windows.Forms.Application]::EnableVisualStyles()
+  $form = [Windows.Forms.Form]::new()
+  try {
+    $form.AutoScaleDimensions = [Drawing.SizeF]::new(96,96)
+    $form.AutoScaleMode = 'Dpi'
+    $form.Text = (Get-PlayerText 'bgTitle') -join ' / '
+    $form.Font = [Drawing.Font]::new($(if ($playerLanguages[0] -ceq 'tw') { 'Microsoft JhengHei UI' } else { 'Microsoft YaHei UI' }),9.5)
+    $form.ClientSize = [Drawing.Size]::new(660,310)
+    $form.StartPosition = 'CenterScreen'
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $form.MinimizeBox = $false
+    $form.TopMost = $true
+    $label = [Windows.Forms.Label]::new()
+    $label.SetBounds(18,14,624,226)
+    $known = @(Find-PlayerMessage $Reason)
+    if (!$known.Count) { $known = @(Get-PlayerText 'detail' @($Reason)) }
+    $label.Text = (@(Get-PlayerText 'bgProblem') + '' + $known) -join "`n"
+    $form.Controls.Add($label)
+    foreach ($row in @(@('bgPlayWithout','Retry',18,232),@('bgOpenSettings','Yes',258,190),@('bgCancel','Cancel',456,186))) {
+      $button = [Windows.Forms.Button]::new()
+      $button.Text = (Get-PlayerText $row[0]) -join ' '
+      $button.DialogResult = $row[1]
+      $button.SetBounds($row[2],254,$row[3],38)
+      $form.Controls.Add($button)
+      if ($row[1] -eq 'Cancel') { $form.CancelButton = $button }
+    }
+    switch ([string]$form.ShowDialog()) { 'Retry' { 'PlayWithoutBackgrounds' } 'Yes' { 'OpenConfigurator' } default { 'Cancel' } }
+  } finally { $form.Dispose() }
+}
+
+# ---- Start and end of every command ----
+
+function Start-Player {
+  try { $Host.UI.RawUI.WindowTitle = (Get-PlayerText 'shortcutName') -join ' / ' } catch { }
+  if (!$playerUnattended -and (Initialize-PlayerNative)) { try { [LodPlayerNative]::UseChineseFont() } catch { Write-PlayerLog $_.Exception.Message } }
+  if ($Action -ne 'Setup') { Set-PlayerClicks $false }
+  Open-PlayerLog $Action
+  Write-PlayerLog "$releaseId $Action, Windows $([Environment]::OSVersion.Version), PowerShell $($PSVersionTable.PSVersion), code page $([Console]::OutputEncoding.CodePage)"
+  if ($Action -eq 'Setup') { Show-Player 'setupTitle'; Show-PlayerLines (Get-PlayerText 'switchLanguage') 'Gray' }
+  if ($Action -eq 'Uninstall') { Show-Player 'uninstalling' }
+  if ($Action -eq 'Backgrounds') { Show-Player 'openingBackgrounds' }
+}
+
+function Show-PlayerFailure($Record) {
+  $message = $Record.Exception.Message
+  Write-PlayerLog "FAILED: $message`n$($Record.ScriptStackTrace)"
+  Set-PlayerWindow $false
+  Show-PlayerGap
+  if ($Record.Exception.Data['player'] -ceq 'cancelled') {
+    Show-Player $(if ($player.changed) { 'cancelledLater' } else { 'cancelled' })
+    return
+  }
+  if ($message -cmatch '^The four discs were accepted') {
+    Show-Player 'unpackFailed' @() 'Yellow'
+    if ($message -match 'extraction stays in (.+) \(it holds debug\.log\)') { Show-Player 'unpackLeftover' @($Matches[1]) }
+    $message = $player.reason
+  } elseif ($Action -in 'PlayHD','PlayNative') { Show-Player $(if ($player.opened) { 'gameStopped' } else { 'gameNotStarted' }) @() 'Yellow' }
+  else { Show-Player 'failed' @() 'Yellow' }
+
+  $native = [string]$receipt.native
+  if ($Action -ne 'Setup' -and $native -and ($message -cmatch 'run Uninstall \(your saves are kept\)' -or
+      $message.IndexOf($native,[StringComparison]::OrdinalIgnoreCase) -ge 0)) {
+    Show-Player 'damagedData' @([IO.Path]::GetDirectoryName($native)) 'Yellow'
+  } elseif ($Record.Exception.Data['player']) { Show-PlayerLines ($Record.Exception.Message -split "`n") 'Yellow' }
+  elseif ($message) {
+    $known = @(Find-PlayerMessage $message)
+    if ($known.Count) { Show-PlayerLines $known 'Yellow' }
+    elseif ($message -cnotmatch '^(Java|Portable launcher) exited') { Show-Player 'detail' @(($message -split "`n")[0]) }
+  }
+  if ($player.logPath) {
+    Show-PlayerGap
+    Show-Player 'log' @($player.logPath)
+    Show-Player 'logAsk'
+  }
+}
+
+function Complete-Player([int]$Code, [string]$Root) {
+  Set-PlayerClicks $true
+  if (!$Code) {
+    if ($Action -eq 'Setup') {
+      Show-PlayerGap
+      Show-Player $(if ($prior) { 'updated' } else { 'installed' }) @() 'Green'
+      Add-PlayerShortcut $Root
+      Show-PlayerGap
+      Show-Player 'howToPlay' @($Root)
+      Show-Player 'otherFiles'
+      Show-Player 'backgroundsHint'
+      Show-Player 'backgroundsLinks' @($playerTexts.links.backgrounds,$playerTexts.links.backgroundsMirror)
+    } elseif ($Action -eq 'Uninstall') {
+      Remove-PlayerShortcut $Root
+      Show-PlayerGap
+      Show-Player 'uninstalled' @((Join-Path $Root 'state')) 'Green'
+      if ($receipt) { Show-Player 'uninstalledData' @([IO.Path]::GetDirectoryName([string]$receipt.native)) }
+    } elseif ($Action -eq 'Verify') { Show-PlayerGap; Show-Player 'verified' @() 'Green' }
+  }
+  if ($player.log) { $player.log.Dispose(); $player.log = $null }
+  # Uninstall.cmd holds its own window after a failure.
+  $wait = if ($Code) { $Action -ne 'Uninstall' } else { $Action -in 'Setup','Verify','Repair','Uninstall' }
+  if ($wait -and !$playerUnattended -and [Environment]::UserInteractive -and ![Console]::IsInputRedirected) {
+    Show-PlayerGap
+    Show-Player 'pressEnterToClose'
+    [void](Microsoft.PowerShell.Utility\Read-Host)
+  }
+}
