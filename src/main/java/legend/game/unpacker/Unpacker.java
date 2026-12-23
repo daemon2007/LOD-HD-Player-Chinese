@@ -413,7 +413,7 @@ public final class Unpacker {
     for(final Path disc : discs) {
       final Tuple<IsoReader, Integer> selected = getIsoReader(disc, errors);
       if(selected == null) {
-        throw new UnpackerException("Expected a raw NTSC-U retail disc image: " + disc);
+        throw new UnpackerException((ChineseDiscs.enabled() ? "Expected a raw image of one of the Chinese discs: " : "Expected a raw NTSC-U retail disc image: ") + disc);
       }
       if(readers[selected.b()] != null) {
         selected.a().close();
