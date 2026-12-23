@@ -14,7 +14,7 @@
  mov 0x0, stor[8]
  mov 0x1e, stor[9]
  mov 0x0, stor[10]
-@@ -3588,10 +3585,10 @@
+@@ -3588,9 +3585,9 @@
  mov var[128 + stor[25]][7], stor[26]
  shr 0x18, stor[26]
  and 0xff, stor[26]

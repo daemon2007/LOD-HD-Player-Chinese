@@ -37,13 +37,20 @@ final class RelocatingPatcher {
   /** Diffs show this many unchanged lines before and after a change, unless the script starts or ends there */
   private static final int CONTEXT = 3;
 
-  /** The counts are how many lines the patch says this section has without and with the change */
-  private record Hunk(int line, int oldCount, int newCount, List<String> lines) {
-    /** Diffs show what follows a change, unless nothing does. This one has to be complete and show enough before the change to tell. */
+  /** Sections with wrong line counts in patches that are shared with the US version, and the counts they really have without and with the change */
+  private static final Map<String, List<Integer>> MISCOUNTED = Map.of(
+    "@@ -229,7 +229,6 @@", List.of(7, 7), // DRGN21/696/2
+    "@@ -700,9 +718,17 @@", List.of(9, 18), // DRGN22/672/3
+    "@@ -1245,42 +1245,15 @@", List.of(42, 17), // DRGN22/801/1
+    "@@ -392,9 +392,10 @@", List.of(6, 7), // DRGN22/861/1
+    "@@ -1604,10 +1604,10 @@", List.of(7, 7) // DRGN22/873/1
+  );
+
+  private record Hunk(int line, List<String> lines) {
+    /** Diffs show what follows a change, unless nothing does. There has to be enough before the change to tell. */
     boolean addsToEnd() {
       final int firstAdded = this.lines.stream().map(line -> line.charAt(0)).toList().indexOf('+');
-      return firstAdded >= CONTEXT && firstAdded == this.oldCount && this.lines.size() == this.newCount
-        && this.lines.stream().limit(firstAdded).allMatch(line -> line.startsWith(" ")) && this.lines.stream().skip(firstAdded).allMatch(line -> line.startsWith("+"));
+      return firstAdded >= CONTEXT && this.lines.stream().limit(firstAdded).allMatch(line -> line.startsWith(" ")) && this.lines.stream().skip(firstAdded).allMatch(line -> line.startsWith("+"));
     }
 
     List<String> before() {
@@ -96,7 +103,7 @@ final class RelocatingPatcher {
       out.addAll(source.subList(copied, positions[i]));
       copied = positions[i];
       final boolean atEnd = addsToEnd && i == positions.length - 1;
-      // What comes before a block at the end wasn't compared, so its labels can't be assumed to be the same
+      // What comes before a block at the end can be different, so unpaired labels can't be assumed to be the same
       final boolean moved = relabelled || atEnd || positions[i] != hunks.get(i).line - 1;
 
       for(final String line : hunks.get(i).lines) {
@@ -138,9 +145,11 @@ final class RelocatingPatcher {
 
     // The end of the script is easy to find, and it's usually text, so what comes before doesn't need to match
     if(addsToEnd && index == positions.length - 1) {
-      if(canAddToEnd(source, hunks.get(index), labels)) {
+      final Map<String, String> candidate = matchEnd(source, hunks.get(index), labels);
+
+      if(candidate != null) {
         positions[index] = source.size();
-        placements.add(new Placement(positions.clone(), labels));
+        placements.add(new Placement(positions.clone(), candidate));
       }
 
       return;
@@ -161,38 +170,86 @@ final class RelocatingPatcher {
     }
   }
 
-  /** The new lines have to be their own block, the script mustn't be able to run into them, and they mustn't belong somewhere else */
-  private static boolean canAddToEnd(final List<String> source, final Hunk hunk, final Map<String, String> labels) {
+  /**
+   * The new lines have to be their own block, the script mustn't be able to run into them, and they mustn't belong somewhere else.
+   *
+   * @return the label pairs, with those from the end of the script if it's the same there, or null if the lines can't go at the end
+   */
+  private static Map<String, String> matchEnd(final List<String> source, final Hunk hunk, final Map<String, String> labels) {
     final String first = hunk.lines.stream().filter(line -> line.startsWith("+")).map(line -> line.substring(1)).filter(line -> !line.isBlank()).findFirst().orElse("");
 
     if(!first.endsWith(":") && !first.startsWith("#include ") || source.isEmpty() || !STOPS.matcher(source.getLast()).matches()) {
-      return false;
+      return null;
     }
 
     final List<String> before = hunk.before();
     final int end = source.size() - before.size();
-    return match(source, end, before, labels) != null || IntStream.range(0, end).allMatch(position -> match(source, position, before, labels) == null);
+    final Map<String, String> atEnd = match(source, end, before, labels);
+
+    if(atEnd != null) {
+      return atEnd;
+    }
+
+    return IntStream.range(0, end).allMatch(position -> match(source, position, before, labels) == null) ? labels : null;
   }
 
   private static List<Hunk> parse(final List<String> patch) throws IOException {
     final List<Hunk> hunks = new ArrayList<>();
+    String header = null;
+    int oldCount = 0;
+    int newCount = 0;
 
     for(final String line : patch) {
       final Matcher matcher = HUNK.matcher(line);
 
       if(matcher.matches()) {
-        hunks.add(new Hunk(Integer.parseInt(matcher.group(1)), count(matcher.group(2)), count(matcher.group(3)), new ArrayList<>()));
-      } else if(!hunks.isEmpty() && !line.startsWith("\\") && !line.startsWith("#") && !line.startsWith(" #") && !line.startsWith("-#")) {
+        checkComplete(header, oldCount, newCount, hunks.size());
+        header = line;
+        oldCount = 0;
+        newCount = 0;
+        hunks.add(new Hunk(Integer.parseInt(matcher.group(1)), new ArrayList<>()));
+        continue;
+      }
+
+      // Lines that start with # are notes in the patch, and don't count
+      if(hunks.isEmpty() || line.startsWith("\\") || line.startsWith("#")) {
+        continue;
+      }
+
+      if(!line.startsWith("+")) {
+        oldCount++;
+      }
+
+      if(!line.startsWith("-")) {
+        newCount++;
+      }
+
+      // The scripts are decompiled without comments
+      if(!line.startsWith(" #") && !line.startsWith("-#")) {
         // Some editors strip the space from empty context lines
         hunks.getLast().lines.add(line.isEmpty() ? " " : line);
       }
     }
+
+    checkComplete(header, oldCount, newCount, hunks.size());
 
     if(hunks.isEmpty()) {
       throw new IOException("patch has no sections");
     }
 
     return hunks;
+  }
+
+  /** Refuses a section that was cut off or changed by hand */
+  private static void checkComplete(final String header, final int oldCount, final int newCount, final int section) throws IOException {
+    if(header == null) {
+      return;
+    }
+
+    final Matcher matcher = HUNK.matcher(header);
+    if(matcher.matches() && (oldCount != count(matcher.group(2)) || newCount != count(matcher.group(3))) && !List.of(oldCount, newCount).equals(MISCOUNTED.get(header))) {
+      throw new IOException("section " + section + " doesn't have the number of lines it says");
+    }
   }
 
   private static int count(final String count) {

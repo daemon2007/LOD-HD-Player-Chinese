@@ -3,7 +3,10 @@ package legend.game.unpacker.scripts;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -89,5 +92,45 @@ class RelocatingPatcherTest {
     refuses("LABEL_2:\ndata 0x9", "@@ -3,3 +3,5 @@\n data 0x5\n data 0x6\n data 0x7\n+NEW_BLOCK:\n+jmp inl[:LABEL_2]");
     assertEquals(List.of("LABEL_2:", "data 0x9", "LABEL_8:", "jmp inl[:LABEL_8]"),
         apply("LABEL_2:\ndata 0x9", "@@ -3,3 +3,5 @@\n data 0x5\n data 0x6\n data 0x7\n+LABEL_8:\n+jmp inl[:LABEL_8]"));
+  }
+
+  @Test
+  void aBlockAtTheEndCanUseTheLabelsBeforeIt() throws IOException {
+    final String patch = "@@ -1,3 +1,5 @@\n LABEL_3:\n yield\n return\n+NEW_BLOCK:\n+jmp inl[:LABEL_3]";
+    assertEquals(List.of("LABEL_7:", "yield", "return", "NEW_BLOCK:", "jmp inl[:LABEL_7]"), apply("LABEL_7:\nyield\nreturn", patch));
+    refuses("LABEL_7:\nrewind\nreturn", patch);
+  }
+
+  @Test
+  void refusesACutOffPatch() throws IOException {
+    final String source = "mov 0x1, stor[1]\nyield\nreturn";
+    final String patch = "@@ -1,3 +1,3 @@\n-mov 0x1, stor[1]\n+mov 0x2, stor[1]\n yield";
+    assertEquals(List.of("mov 0x2, stor[1]", "yield", "return"), apply(source, patch + "\n return"));
+    refuses(source, patch);
+    // Not only the last section
+    refuses(source + "\nrewind", patch + "\n@@ -4,1 +4,1 @@\n-rewind\n+consume");
+  }
+
+  @Test
+  void commentsAreNotMissingLines() throws IOException {
+    final List<String> expected = List.of("mov 0x2, stor[1]", "yield");
+    // A note in the patch isn't part of the script, but a comment in the script counts
+    assertEquals(expected, apply("mov 0x1, stor[1]\nyield", "@@ -1,2 +1,2 @@\n# Note\n-mov 0x1, stor[1]\n+mov 0x2, stor[1]\n yield"));
+    assertEquals(expected, apply("mov 0x1, stor[1]\nyield", "@@ -1,4 +1,3 @@\n # Kept\n-# Removed\n-mov 0x1, stor[1]\n+mov 0x2, stor[1]\n yield"));
+  }
+
+  @Test
+  void thePatchesInUseAreComplete() throws IOException {
+    final String inUse = Files.readString(Path.of("patches/scripts.csv"));
+
+    for(final Path root : List.of(Path.of("patches"), Path.of("src/main/resources/legend/game/unpacker/chinese"))) {
+      try(final Stream<Path> files = Files.walk(root.resolve("scripts"))) {
+        for(final Path file : files.filter(file -> file.toString().endsWith(".diff") && inUse.contains(root.relativize(file).toString().replace('\\', '/'))).toList()) {
+          final List<String> patch = Files.readAllLines(file);
+          final IOException e = assertThrows(IOException.class, () -> RelocatingPatcher.apply(List.of(), patch));
+          assertEquals("section 1 doesn't fit", e.getMessage(), file.toString());
+        }
+      }
+    }
   }
 }

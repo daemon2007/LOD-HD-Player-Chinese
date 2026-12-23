@@ -437,6 +437,22 @@ public class Ttle extends EngineState<Ttle> {
     this.loadingStage = 2;
   }
 
+  private void loadMenuText() {
+    if(ChineseDiscs.enabled()) {
+      try {
+        this.menuTextTex = Texture.filteredPngBytes("Menu", ChineseMenus.titleMenu());
+        this.menuTextWidth = ChineseMenus.TITLE_MENU_WIDTHS;
+        this.updateHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
+        this.memcardHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
+        return;
+      } catch(final IOException | RuntimeException e) {
+        LOGGER.error("Failed to load the Chinese title menu, using the English one", e);
+      }
+    }
+
+    this.menuTextTex = Texture.filteredPng("Menu", Path.of("gfx/ui/title_menu.png"));
+  }
+
   /**
    * Loads the MRG file @ sector 61510. All files are TIMs.
    * <ol start="0">
@@ -454,22 +470,6 @@ public class Ttle extends EngineState<Ttle> {
    * </ol>
    */
   @Method(0x800c7af0L)
-  private void loadMenuText() {
-    if(ChineseDiscs.enabled()) {
-      try {
-        this.menuTextTex = Texture.filteredPngBytes("Menu", ChineseMenus.titleMenu());
-        this.menuTextWidth = ChineseMenus.TITLE_MENU_WIDTHS;
-        this.updateHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
-        this.memcardHotkeyX = ChineseMenus.TITLE_HOTKEY_X;
-        return;
-      } catch(final IOException | RuntimeException e) {
-        LOGGER.error("Failed to load the Chinese title menu, using the English one", e);
-      }
-    }
-
-    this.menuTextTex = Texture.filteredPng("Menu", Path.of("gfx/ui/title_menu.png"));
-  }
-
   private void menuTexturesMrgLoaded(final List<FileData> discFiles) {
     final List<FileData> files = ChineseDiscs.titleImages(discFiles);
 
