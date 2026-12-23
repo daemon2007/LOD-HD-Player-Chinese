@@ -49,7 +49,7 @@
 
 Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` after these names.
 
-玩游戏时请不要关闭黑色窗口，否则游戏会马上关掉。它会自动缩小。/ Keep the black window open while you play. Closing it closes the game at once. It minimizes itself.
+玩游戏时请不要关闭黑色窗口，否则游戏会马上关掉。它会自动最小化。/ Keep the black window open while you play. Closing it closes the game at once. It minimizes itself.
 
 ## 4K 背景（可选）/ 4K backgrounds (optional)
 
