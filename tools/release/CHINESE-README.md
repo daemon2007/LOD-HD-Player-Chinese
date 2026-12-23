@@ -1,13 +1,19 @@
-# LOD HD Player 中文光盘实验版 / Experimental build for the Chinese discs
+# LOD HD Player 简体中文光盘版（测试版） / LOD HD Player for the Simplified Chinese discs (beta)
 
-**这是没有正式支持的实验版本。** 只测试过第一张光盘的开头部分。请不要把它的问题报告给 Severed Chains 或汉化组。
+用 LOD HD Player 玩《龙骑士传说》简体中文汉化版：高清人物、可选的 4K 背景、中文菜单。
 
-**This is an experimental, unsupported build.** Only the start of disc 1 has been tested. Please don't report its problems to Severed Chains or the translators.
+Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD Player: HD characters, optional 4K backgrounds and Chinese menus.
+
+- **这是非官方的测试版。**它与索尼、Severed Chains 和汉化组都没有关系，请不要向他们报告问题，请到下载本程序的地方反馈。/ **This is an unofficial beta.** It isn't connected with Sony, Severed Chains or the translators. Please don't report its problems to them, but where you downloaded it.
+- **需要你自己的四张中文光盘镜像。**这里不包含游戏数据，也不提供下载链接。/ **You need your own four Chinese disc images.** No game files are included or linked here.
+- **没有自动更新。**/ **There are no automatic updates.**
+- **与英文版是两个独立的程序。**即使版本号相同，也不能互相更新或共用存档。/ **It is separate from the English version.** Even with the same version number, one can't update the other, and saves aren't shared.
+- **没有从头到尾通关测试过。**请经常存档，并看看下面的“测试情况”。/ **Nobody has played it from start to finish.** Save often, and see "What has been tested" below.
 
 ## 需要准备 / What you need
 
 - 64 位 Windows，硬盘约 10 GB 可用空间。/ 64-bit Windows and about 10 GB of free space.
-- 你自己的四张简体中文汉化版光盘镜像（BIN 格式，SCPS-10119 至 SCPS-10122，龙骑士传说吧 + 意志之路 v1.0）。本程序不包含任何游戏数据。/ Your own four BIN images of the Simplified Chinese fan translation (v1.0). No game data is included here.
+- 你自己的四张简体中文汉化版光盘镜像（BIN 格式，SCPS-10119 至 SCPS-10122，龙骑士传说吧 + 意志之路 v1.0）。其他版本的光盘不能用。/ Your own four BIN images of the Simplified Chinese fan translation (SCPS-10119 to SCPS-10122, v1.0). Discs of other versions don't work.
 - 官方 [Severed Chains 3.0.0 Windows x64](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)，解压到单独的文件夹。/ The official Severed Chains 3.0.0 ZIP, extracted to its own folder.
 - [Java 25（Windows x64）](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)。/ Java 25 for Windows x64.
 
@@ -61,7 +67,7 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 
 如果提示游戏数据缺失或损坏：运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
 
-出错时窗口会显示记录文件的位置。需要帮忙时请发送这个文件，里面没有 Discord 信息，但可能有你的文件夹名。/ When something fails, the window shows where the log file is. Send that file if you need help. It has no Discord details, but it can contain your folder names.
+出错时窗口会显示记录文件的位置。反馈问题时请附上这个文件。里面没有 Discord 信息，但可能有你的文件夹名，公开之前请先看一下。/ When something fails, the window shows where the log file is. Attach that file when you report the problem. It has no Discord details, but it can contain your folder names, so look through it before you post it in public.
 
 ## 已知问题 / Known limits
 
@@ -70,12 +76,19 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 - 存档名和进度名只能用键盘输入英文字母、数字和符号。/ You can only type English letters, numbers and symbols in save and campaign names.
 - 如果标题画面要求给旧存档起一个进度名称，请使用英文名；中文名在列表里会显示为一串代码，但存档不受影响。中文的设定方案名也会显示为代码。/ If the title screen asks you to name a group of old saves, use an English name. A Chinese one shows as a code in the list, but the saves still work. Settings presets with Chinese names show as a code too.
 - 在输入名称的窗口里，鼠标移到“取消”上会选中它，这时按回车就会取消。如果旧存档没有被归类，下次启动时会再次询问。/ In the name window, moving the mouse over Cancel selects it, so Enter then cancels. If your old saves weren't grouped, the game asks again at the next start.
-- 第二至第四张光盘没有测试过。请经常存档。/ Discs 2 to 4 are untested. Save often.
 - 少数场景会显示原版人物模型。/ A few scenes show original character models.
-- 不能与英文版共用存档，也没有自动更新。/ Saves aren't shared with the English version, and there are no automatic updates.
+- 新存档的默认名称在输入时显示为英文，之后在列表里显示为中文。/ The suggested name of a new save is in English while you type, and in Chinese in the lists afterwards.
+
+## 测试情况 / What has been tested
+
+只在一台英文版 Windows 11 电脑上测试过。/ All testing was done on one PC with an English Windows 11.
+
+- **第一张光盘：**正常玩过开头，包括对话、第一场剧情战斗、存档和读取。之后的剧情没有玩过，只用测试工具看过商店和少数几个地方。/ **Disc 1:** the beginning was played normally, with dialogue, the first story battle, saving and loading. The story after that wasn't played. A shop and a few other places were only checked with a test tool.
+- **第二至第四张光盘：**只用测试工具直接跳到少数几个地方看过：地图、对话、每张光盘一场战斗，以及存档和读取。也试过从一章进入下一章时的换盘，不需要手动换盘。没有按剧情玩过，也没有打赢过首领。/ **Discs 2 to 4:** only a few places were checked, by jumping there with a test tool: maps, dialogue, one battle on each disc, and saving and loading. The change to the next disc at the end of a chapter was tried too, and it needs no action from you. The story wasn't played, and no boss was beaten.
+- **没有测试过：**中文版 Windows、中文的 Windows 用户名、手柄、声音、4K 屏幕，以及背景以外的 4K 包内容。/ **Not tested:** a Chinese Windows, a Windows account with a Chinese name, controllers, sound, a 4K screen, and the parts of the 4K pack other than backgrounds.
 
 ## 致谢 / Credits
 
-中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。游戏中的汉字使用落霞孤鹜文楷 GB（LXGW WenKai GB）字体绘制，标题菜单的文字使用 Noto Serif SC 字体绘制，两者均采用 SIL OFL 1.1 许可。本版本的源代码随附在文件名以 `engine-source.zip` 结尾的压缩包中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
+汉化：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。菜单中光盘里没有的文字由本项目翻译。游戏中的汉字使用落霞孤鹜文楷 GB（LXGW WenKai GB）字体绘制，标题菜单的文字使用 Noto Serif SC 字体绘制，两者均采用 SIL OFL 1.1 许可。本程序的源代码在同一处提供，是文件名以 `engine-source.zip` 结尾的压缩包，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
 
-Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The Chinese characters in the game were drawn with the LXGW WenKai GB font, and the title menu words with Noto Serif SC (both SIL OFL 1.1). The source for this build is in the accompanying ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.
+Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). Menu text that isn't on the discs was translated for this project. The Chinese characters in the game were drawn with the LXGW WenKai GB font, and the title menu words with Noto Serif SC (both SIL OFL 1.1). The source for this build is offered in the same place, in the ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.
