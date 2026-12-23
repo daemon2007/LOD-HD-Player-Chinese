@@ -529,6 +529,11 @@ function Select-Support($Locals, [string]$Root, [string]$Media, [bool]$Change) {
         if (!(Test-Apart $folder $Root)) { Stop-Player 'folderOverlap' @($folder) }
         return $folder
       }
+      if ([IO.File]::Exists((Get-Ordinary $answer))) {
+        Show-Player 'installIsFile' @($answer) 'Yellow'
+        Show-Player 'supportHelp'
+        continue
+      }
       # Name the file in the folder that looks most like Severed Chains.
       $folder = Resolve-Nearby $answer { param($at) [IO.Directory]::Exists((Join-Path $at 'gfx')) }
       if (!$folder) { $folder = (Get-Ordinary $answer).TrimEnd('\') }
@@ -799,7 +804,8 @@ function Invoke-Release($Index, [string]$Root, [string]$Jdk, [hashtable]$Mode) {
 
 function Show-PlayerMinutes([int]$Minutes) {
   if ([Console]::IsOutputRedirected) { return }
-  try { [Console]::Write("`r   " + ((Get-PlayerText 'minutes' @($Minutes)) -join ' / ') + '   ') } catch { }
+  # [Console]::Write would use the console's code page and show Chinese as ??? on an English Windows.
+  try { Microsoft.PowerShell.Utility\Write-Host ("`r   " + ((Get-PlayerText 'minutes' @($Minutes)) -join ' / ') + '   ') -NoNewline } catch { }
 }
 
 function Invoke-PlayerJava($Start, [ValidateSet('unpack','check','play')][string]$Mode) {

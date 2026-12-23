@@ -118,8 +118,9 @@ def edit_dispatcher(data):
     lines = json.loads(read(CHINESE / 'player-text.json'))['text']['dispatcherFailed']
     show = ''.join(f"  Write-Host '{line}'\n" for line in lines.values())
     old = '  [Console]::Error.WriteLine("LOD HD Player: $($_.Exception.Message)")\n  exit 2\n'
+    # Without active.json, Setup is still working or never finished: the texts say so, and the technical reason adds nothing.
     # Exit 1 makes the .cmd file hold its window.
-    return BOM + change(data.decode('utf-8').replace('\r\n', '\n'), ((old, show + '  Write-Host $_.Exception.Message\n  exit 1\n', 1),), 'Dispatcher').encode('utf-8')
+    return BOM + change(data.decode('utf-8').replace('\r\n', '\n'), ((old, show + '  if ($active) { Write-Host $_.Exception.Message }\n  exit 1\n', 1),), 'Dispatcher').encode('utf-8')
 
 
 def edit_launcher(text):
