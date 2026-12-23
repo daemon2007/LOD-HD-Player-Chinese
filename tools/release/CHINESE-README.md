@@ -14,12 +14,16 @@
 ## 安装 / Install
 
 1. 把本压缩包**全部解压**到一个新文件夹。/ **Extract the whole ZIP** to a new folder.
-2. 双击 `Setup.cmd`。/ Double-click `Setup.cmd`.
+2. 双击 `Setup`。/ Double-click `Setup`.
 3. 选择安装位置：直接按回车使用默认位置，或者输入别的文件夹，例如 `D:\Games`。/ Choose where to install: press Enter for the default folder, or enter another one, for example `D:\Games`.
 4. 安装程序会在下载文件夹、桌面、文档、它自己旁边，以及各硬盘上名字和游戏有关的文件夹里，查找 Severed Chains 3.0.0、Java 25 和四张光盘镜像。找不到时会请你输入文件夹。/ Setup looks for Severed Chains 3.0.0, Java 25 and the four disc images in Downloads, Desktop, Documents, beside itself, and in folders on your drives with game-related names. If something isn't found, it asks for the folder.
 5. 检查显示的内容，按回车开始。解包需要几分钟，请不要关闭窗口。/ Check what it shows and press Enter. Unpacking takes a few minutes. Don't close the window.
 
 输入 `Q` 可以取消。安装程序不会自己下载任何东西。/ Enter `Q` to cancel. Setup never downloads anything by itself.
+
+安装程序和各个窗口会按 Windows 的显示语言使用简体或繁体中文，并附英文。在安装程序的任何问题处输入 `T` 可以切换。游戏里的文字都是简体。/ Setup and the other windows use Simplified or Traditional Chinese, following your Windows display language, with English alongside. Enter `T` at any Setup question to switch. The game's own text is Simplified.
+
+繁體中文使用者：安裝程式和各個視窗會跟隨 Windows 的顯示語言。如果顯示的是簡體，請在安裝程式的任何問題處輸入 `T`。
 
 默认安装到 `%LOCALAPPDATA%\LOD HD Player Chinese`，与普通版互不影响。如果选择普通版的文件夹，安装程序会拒绝。/ The default folder is `%LOCALAPPDATA%\LOD HD Player Chinese`. It doesn't touch the normal Player, and Setup refuses to use a normal Player folder.
 
@@ -28,22 +32,34 @@
 **不要先卸载。**不需要光盘镜像，存档会保留。/ **Don't uninstall first.** You don't need the disc images, and your saves are kept.
 
 1. 关闭游戏。/ Close the game.
-2. 把新的压缩包全部解压到一个新文件夹，双击里面的 `Setup.cmd`。/ Extract the whole new ZIP to a new folder and double-click `Setup.cmd` in it.
-3. 如果显示的是你的安装位置，按回车。如果没有找到，请输入你当初的安装文件夹（里面有 `Play HD.cmd`）；直接按回车会另外安装一份。/ If it shows your install folder, press Enter. If it didn't find it, enter that folder (the one with `Play HD.cmd`). Pressing Enter there would install a second copy.
+2. 把新的压缩包全部解压到一个新文件夹，双击里面的 `Setup`。/ Extract the whole new ZIP to a new folder and double-click `Setup` in it.
+3. 如果显示的是你的安装位置，按回车。如果没有找到，请输入你当初的安装文件夹（里面有 `Play HD`）；直接按回车会另外安装一份。/ If it shows your install folder, press Enter. If it didn't find it, enter that folder (the one with `Play HD`). Pressing Enter there would install a second copy.
 
 如果已经卸载了旧版，也是同样的步骤。以前解包好的游戏数据还在时会直接使用。/ If you have already uninstalled the older build, the steps are the same. Game data you unpacked earlier is used if it's still there.
 
 ## 开始游戏 / Play
 
-- `Play HD.cmd`：高清人物。/ HD characters.
-- `Play Native.cmd`：原版人物。/ Original characters.
-- `HD Backgrounds.cmd`：可选，设置 qmqz 的 4K 背景包（需另外下载）。/ Optional: sets up qmqz's 4K background pack, a separate download.
+打开安装文件夹，双击需要的一项：/ Open the install folder and double-click the one you want:
+
+- `Play HD`：开始游戏，高清人物。/ Play with HD characters.
+- `Play Native`：开始游戏，原版人物。/ Play with the original characters.
+- `HD Backgrounds`：可选，设置 qmqz 的 4K 背景包（需另外下载）。/ Optional: sets up qmqz's 4K background pack, a separate download.
+- `Repair or Verify`：检查文件是否完整。/ Checks that the files are complete.
+- `Uninstall`：卸载，保留存档。/ Removes the game and keeps your saves.
+
+Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` after these names.
 
 玩游戏时请不要关闭黑色窗口，否则游戏会马上关掉。它会自动缩小。/ Keep the black window open while you play. Closing it closes the game at once. It minimizes itself.
 
+## 4K 背景（可选）/ 4K backgrounds (optional)
+
+1. 双击 `HD Backgrounds`，用右上角的链接下载背景包，把主压缩包解压到游戏文件夹以外的地方。里面各地区的 ZIP 不用解压。/ Double-click `HD Backgrounds`, download the pack with the link at the top right, and extract the main archive outside the game folder. Keep the area ZIPs inside it closed.
+2. 点“浏览”，选择整个背景包文件夹，也就是里面能看到 `mods` 的那个。不要再进入子文件夹。/ Choose Browse and select the whole pack folder, the one where you can see `mods`. Don't go into a subfolder.
+3. 检查完以后勾选需要的背景，点“保存”，然后打开 `Play HD`。/ After the check, tick the backgrounds you want, save, and open `Play HD`.
+
 ## 修复 / Fixing a damaged install
 
-如果提示游戏数据缺失或损坏：运行安装位置里的 `Uninstall.cmd`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup.cmd`（需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall.cmd` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup.cmd` from the ZIP again (it needs the disc images).
+如果提示游戏数据缺失或损坏：运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
 
 出错时窗口会显示记录文件的位置。需要帮忙时请发送这个文件，里面没有 Discord 信息，但可能有你的文件夹名。/ When something fails, the window shows where the log file is. Send that file if you need help. It has no Discord details, but it can contain your folder names.
 
