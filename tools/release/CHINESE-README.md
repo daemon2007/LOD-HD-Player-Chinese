@@ -76,6 +76,6 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 
 ## 致谢 / Credits
 
-中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。标题菜单的文字使用 Noto Serif SC 字体（SIL OFL 1.1）绘制。本版本的源代码随附在文件名以 `engine-source.zip` 结尾的压缩包中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
+中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。游戏中的汉字使用落霞孤鹜文楷 GB（LXGW WenKai GB）字体绘制，标题菜单的文字使用 Noto Serif SC 字体绘制，两者均采用 SIL OFL 1.1 许可。本版本的源代码随附在文件名以 `engine-source.zip` 结尾的压缩包中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
 
-Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The title menu words were drawn with the Noto Serif SC font (SIL OFL 1.1). The source for this build is in the accompanying ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.
+Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The Chinese characters in the game were drawn with the LXGW WenKai GB font, and the title menu words with Noto Serif SC (both SIL OFL 1.1). The source for this build is in the accompanying ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.

@@ -26,7 +26,8 @@ VERSION = '0.0.5-beta'
 # Setup takes these from the player's own Severed Chains 3.0.0 folder.
 HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
 NAME = 'sc-hd-player-chinese'
-TITLE_MENU = 'chinese/title_menu.png'
+# Pictures drawn for this build and the licence of the font one of them was drawn with
+RESOURCES = ('chinese/title_menu.png', 'chinese/font.png', 'chinese/font-OFL.txt')
 CHINESE = TOOL / 'chinese'
 BOM = b'\xef\xbb\xbf'  # Windows PowerShell 5.1 reads scripts in the system code page without it.
 SCENERY_TOOLS = "'Scenery-Configuration.ps1','scenery-seed.json','Scenery-Configurator.ps1'"
@@ -210,13 +211,15 @@ def build(jdk, base_path, output):
         name = f'lod-game-{commit}.jar'
         data = jar.read_bytes()
         with zipfile.ZipFile(jar) as engine_jar:
-            require(engine_jar.read(TITLE_MENU) == (REPO / 'src/main/resources' / TITLE_MENU).read_bytes(),
-                    'The Chinese title menu is not in the engine')
+            for resource in RESOURCES:
+                require(engine_jar.read(resource) == (REPO / 'src/main/resources' / resource).read_bytes(),
+                        f'{resource} is not in the engine')
         engine.update(component=commit, file=name, path=name, bytes=len(data), sha256=sha(data))
         add('runtime/' + name, data)
         add('runtime/runtime-lock.json', json.dumps(lock, indent=2).encode('utf-8'))
         for path, data in runtime_files().items():
             add('runtime/' + path, data)
+        add('runtime/notices/chinese-font-OFL.txt', (REPO / 'src/main/resources/chinese/font-OFL.txt').read_bytes())
         catalog = json.loads(CATALOG.read_bytes())
         for prefix, files in (('runtime/', catalog['assets']), ('state/', catalog['state_files'])):
             for path, digest in files.items():
