@@ -20,7 +20,7 @@ from stage_player_v016 import build_jar
 
 BASE_SHA = '3e7325ae4a7d9e33348c3888e6eef8d2f51d7ebdc7baa230e4b9b1dfd8f5bfc0'
 BASE_RELEASE = 'sc-hd-player-v0.1.8-beta'
-VERSION = '0.0.3-beta'
+VERSION = '0.0.4-beta'
 # Setup takes these from the player's own Severed Chains 3.0.0 folder.
 HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
 NAME = 'sc-hd-player-chinese'

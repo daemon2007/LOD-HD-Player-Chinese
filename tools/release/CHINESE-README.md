@@ -22,7 +22,21 @@
 
 默认安装到 `%LOCALAPPDATA%\LOD HD Player Chinese`，与普通版互不影响。如果选择普通版的文件夹，安装程序会拒绝。/ It installs to that folder and doesn't touch the normal Player. Setup refuses to use a normal Player folder.
 
-如果已经安装了旧的实验版：先运行旧版的 `Uninstall.cmd`（存档会保留），再从新文件夹运行 `Setup.cmd`，并选择相同的安装位置。/ If you have an older experimental build: run its `Uninstall.cmd` first (your saves are kept), then run `Setup.cmd` from the new folder and choose the same install folder.
+## 更新旧版 / Updating an older build
+
+**不要先卸载。**不需要光盘镜像，也不会问任何问题。/ **Don't uninstall first.** You don't need the disc images, and it asks no questions.
+
+1. 关闭游戏。/ Close the game.
+2. 把新的压缩包解压到一个新文件夹。/ Extract the new ZIP to a new folder.
+3. 双击新文件夹里的 `Setup.cmd`，等它结束。/ Double-click `Setup.cmd` in the new folder and wait until it finishes.
+
+存档会保留。之后照常运行安装位置里的 `Play HD.cmd`。/ Your saves are kept. Then run `Play HD.cmd` in the install folder as usual.
+
+**如果已经卸载了旧版 / If you have already uninstalled the older build:**
+
+1. 在文件资源管理器的地址栏输入 `%LOCALAPPDATA%` 并按回车。依次打开 `LOD HD Player Chinese Retail Data` 和里面的 `files` 文件夹，复制地址栏里的完整路径。/ Type `%LOCALAPPDATA%` in the File Explorer address bar and press Enter. Open `LOD HD Player Chinese Retail Data`, then the `files` folder inside it, and copy the full path from the address bar.
+2. 双击新文件夹里的 `Setup.cmd`，像第一次安装那样回答 Severed Chains 和 Java 的问题。/ Double-click `Setup.cmd` in the new folder and answer the Severed Chains and Java questions as in the first install.
+3. 输入 `1`（不是 `2`），然后粘贴刚才复制的路径。如果它提示的是另一个文件夹，请输入 `3`，再粘贴路径。/ Enter `1` (not `2`), then paste the path you copied. If it suggests a different folder, enter `3` instead, then paste the path.
 
 ## 开始游戏 / Play
 
@@ -31,7 +45,7 @@
 
 ## 修复 / Fixing a damaged install
 
-如果提示游戏数据缺失或损坏：运行 `Uninstall.cmd`（存档会保留），删除 `LOD HD Player Chinese Retail Data` 文件夹，然后重新运行 `Setup.cmd`。/ If it says game data is missing or damaged: run `Uninstall.cmd` (your saves are kept), delete the `LOD HD Player Chinese Retail Data` folder, then run `Setup.cmd` again.
+如果提示游戏数据缺失或损坏：运行 `Uninstall.cmd`（存档会保留），删除 `%LOCALAPPDATA%` 里的 `LOD HD Player Chinese Retail Data` 文件夹，然后用解压出来的 `Setup.cmd` 按上面的“安装”步骤重新安装（输入 `2`，需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall.cmd` (your saves are kept), delete the `LOD HD Player Chinese Retail Data` folder in `%LOCALAPPDATA%`, then install again with the extracted `Setup.cmd`, following the Install steps above (enter `2`; it needs the disc images).
 
 ## 已知问题 / Known limits
 
@@ -39,6 +53,7 @@
 - 菜单里的部分文字是我们自己翻译的，可能有不自然的地方。/ Some of the menu text is our own translation and may read oddly.
 - 存档名和进度名只能用键盘输入英文字母、数字和符号。/ You can only type English letters, numbers and symbols in save and campaign names.
 - 如果标题画面要求给旧存档起一个进度名称，请使用英文名；中文名在列表里会显示为一串代码，但存档不受影响。中文的设定方案名也会显示为代码。/ If the title screen asks you to name a group of old saves, use an English name. A Chinese one shows as a code in the list, but the saves still work. Settings presets with Chinese names show as a code too.
+- 在输入名称的窗口里，鼠标移到“取消”上会选中它，这时按回车就会取消。如果旧存档没有被归类，下次启动时会再次询问。/ In the name window, moving the mouse over Cancel selects it, so Enter then cancels. If your old saves weren't grouped, the game asks again at the next start.
 - 第二至第四张光盘没有测试过。请经常存档。/ Discs 2 to 4 are untested. Save often.
 - 少数场景会显示原版人物模型。/ A few scenes show original character models.
 - 不能与英文版共用存档，也没有自动更新。/ Saves aren't shared with the English version, and there are no updates.
