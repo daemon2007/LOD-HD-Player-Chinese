@@ -179,6 +179,8 @@ $off.Add_Click({
   $ui.dirty=$true
   $save.Enabled=$true
   Update-Summary
+  # Without the pack the summary is hidden.
+  if ($guide.Visible) { $status.Text=Join-Text 'bgSummaryNone' }
 })
 $general.Add_Click({ foreach ($box in $boxes) { $box.Checked=($box.Tag.status -eq 'Verified' -and $box.Tag.group -eq 'General') } })
 $all.Add_Click({ foreach ($box in $boxes) { $box.Checked=($box.Tag.status -eq 'Verified') } })

@@ -4,7 +4,7 @@
 
 $playerHome = Join-Path $env:LOCALAPPDATA 'LOD HD Player Chinese Setup'
 $playerFolderName = 'LOD HD Player Chinese'
-$player = @{ log=$null; logPath=''; logged=0; reason=''; opened=$false; hidden=$false; changed=$false; empty=0; nearby=$null; native=$null; clicks=-1 }
+$player = @{ log=$null; hide=$null; logPath=''; logged=0; reason=''; opened=$false; hidden=$false; changed=$false; empty=0; nearby=$null; native=$null; clicks=-1 }
 $playerUnattended = $env:LOD_HD_UNATTENDED -eq '1'
 
 # ---- Log file ----
@@ -16,23 +16,48 @@ function Open-PlayerLog([string]$Name) {
     Get-ChildItem -LiteralPath $folder -File -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 19 |
       ForEach-Object { try { [IO.File]::Delete($_.FullName) } catch { } }
     $path = Join-Path $folder "$Name-$([DateTime]::Now.ToString('yyyyMMdd-HHmmss'))-$PID.log"
+    $player.hide = Get-ProfilePattern $env:USERPROFILE
     $player.log = [IO.StreamWriter]::new($path,$false,[Text.UTF8Encoding]::new($true))
     $player.log.AutoFlush = $true
     $player.logPath = $path
   } catch { $player.log = $null }
 }
 
+# Finds the Windows user's folder however a program writes it: with \, \\ or /, percent-encoded as in a web address, and
+# with the short name Windows gives it, which the launcher uses when the account name is Chinese.
+function Get-ProfilePattern([string]$Folder) {
+  $Folder = $Folder.TrimEnd('\')
+  if ($Folder.Length -le 3) { return }
+  $paths = @($Folder)
+  try {
+    $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($Folder).ShortPath
+    $paths += $short,(Join-Path ([IO.Path]::GetDirectoryName($Folder)) ([IO.Path]::GetFileName($short)))
+  } catch { }
+  $patterns = foreach ($path in $paths | Where-Object { $_ } | Select-Object -Unique) {
+    $parts = for ($i = 0; $i -lt $path.Length; $i++) {
+      $letter = [string]$path[$i]
+      if ([char]::IsHighSurrogate($path[$i]) -and $i + 1 -lt $path.Length) { $i++; $letter += $path[$i] }
+      if ($letter -eq '\') { '(?:[\\/]|%5C|%2F)+' }
+      elseif ($letter -match '^[A-Za-z0-9]$') { $letter }
+      else {
+        $encoded = -join ([Text.Encoding]::UTF8.GetBytes($letter) | ForEach-Object { '%{0:X2}' -f $_ })
+        "(?:$([regex]::Escape($letter))|$encoded)"
+      }
+    }
+    -join $parts
+  }
+  return [regex]::new(($patterns -join '|'),'IgnoreCase, CultureInvariant')
+}
+
 # Players may send this file to someone. It never holds Discord account details or the Windows user name.
 function Write-PlayerLog([string]$Text) {
   if (!$player.log -or $player.logged -gt 50MB) { return }
   foreach ($line in $Text -split "`r?`n") {
+    # Colour codes first: they may stand before the prefix.
+    $line = $line -replace '\x1b(\[[0-?]*[ -/]*[@-~])?',''
     # The Discord library prints lines such as: [VERBOSE] Received string "{"cmd":...,"user":{...}}"
-    if ($line -match '^\s*\[(VERBOSE|DEBUG|INFO|WARN|WARNING|ERROR)\] ' -or $line -match '(?i)discord|"(cmd|evt|nonce)"\s*:|global_name') { continue }
-    $line = $line -replace '\x1b\[[0-9;]*m',''
-    if ($env:USERPROFILE) {
-      $line = $line -ireplace [regex]::Escape($env:USERPROFILE),'%USERPROFILE%'
-      $line = $line -ireplace [regex]::Escape($env:USERPROFILE.Replace('\','/')),'%USERPROFILE%'
-    }
+    if ($line -match '^\s*\[(VERBOSE|DEBUG|INFO|WARN|WARNING|ERROR)\] ' -or $line -match '(?i)discord|"(cmd|evt|nonce|username|avatar|email)\\*"\s*:|global_name') { continue }
+    if ($player.hide) { $line = $player.hide.Replace($line,'%USERPROFILE%') }
     $player.logged += $line.Length + 2
     try { $player.log.WriteLine($line) } catch { return }
   }
@@ -392,6 +417,7 @@ function Resolve-InstallFolder([string]$Answer, [string]$Media) {
     return
   }
   if ($folder.Length -eq 2) { $folder += '\' }
+  if ([IO.File]::Exists($folder)) { Show-Player 'installIsFile' @($folder) 'Yellow'; return }
   $drive = [IO.Path]::GetPathRoot($folder)
   if (![IO.Directory]::Exists($drive)) { Show-Player 'driveMissing' @($drive) 'Yellow'; return }
   $child = Join-Path $folder $playerFolderName
@@ -447,11 +473,14 @@ function Select-InstallRoot([string]$Default, [string]$Media) {
 
 # ---- Setup question 2: Severed Chains 3.0.0, Java 25 and the discs ----
 
-# What is wrong with this Severed Chains folder: nothing, or the first missing or different file.
+# What is wrong with this Severed Chains folder: nothing, or the first missing, linked, cloud-only or different file.
 function Test-Support([string]$Folder, $Locals) {
   foreach ($entry in $Locals) {
     $path = Join-Path $Folder $entry.path.Substring(6).Replace('/','\')
     if (![IO.File]::Exists($path)) { return @{ key='supportFileMissing'; path=$path } }
+    # Opening a file that is only in the cloud would download it, and the install refuses links later.
+    try { [void](Get-Ordinary $path) } catch { return @{ key='supportFileAway'; path=$path } }
+    if ([int][IO.File]::GetAttributes($path) -band 0x441000) { return @{ key='supportFileAway'; path=$path } }
     if (!(Test-Exact $path $entry)) { return @{ key='supportFileDifferent'; path=$path } }
   }
 }
@@ -788,8 +817,10 @@ function Invoke-PlayerJava($Start, [ValidateSet('unpack','check','play')][string
     $tasks = [Threading.Tasks.Task[]]@($readers[0].ReadLineAsync(),$readers[1].ReadLineAsync())
     $open = 2
     while ($open) {
-      $at = [Threading.Tasks.Task]::WaitAny($tasks,500)
-      if ($at -ge 0) {
+      [void][Threading.Tasks.Task]::WaitAny($tasks,500)
+      # Both, every time: WaitAny prefers the first, and a full error pipe would stop Java.
+      foreach ($at in 0,1) {
+        if (!$tasks[$at].IsCompleted) { continue }
         $line = $tasks[$at].Result
         if ($null -eq $line) { $tasks[$at] = $never; $open--; continue }
         $lastLine = $clock.ElapsedMilliseconds

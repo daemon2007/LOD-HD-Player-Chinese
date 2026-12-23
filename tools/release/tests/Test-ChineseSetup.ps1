@@ -123,16 +123,40 @@ Case 'Everything is entered by hand, with wrong answers first' {
   Put "$java\old\release" "JAVA_VERSION=`"21.0.1`"`nOS_ARCH=`"amd64`"`n"; Put "$java\old\bin\java.exe" 'fixture'
   $free = @('QRSTUVWYZ'.ToCharArray() | Where-Object { ![IO.Directory]::Exists("$($_):\") })[0]
   $games = "$($pc.base)\D $game"; Put "$games\another game.txt" 'x'
-  $text = Setup @('relative','\\server\share',"$($free):\Games",$games,
+  $text = Setup @('relative','\\server\share',"$($free):\Games","$games\another game.txt",$games,
     "$($free):\SC","$sc\nowhere","$sc\wrong","$sc\missing",'D',"`"$sc\good\gfx`"",
     "$java\old",$java,
     "$cd\three","$cd\twice","$cd\american","$cd\iso","$cd\converted","$cd\subfolders",'Q') 2 @{ JAVA_HOME='' }
   $root = "$games\LOD HD Player Chinese"
-  foreach ($part in "no drive $($free):\","doesn't exist: $($free):\SC",'full folder path',"doesn't exist","isn't the one from version 3.0.0","is missing: $sc\missing\gfx\intro.mp4",'download page is open',"This isn't Java 25",
+  foreach ($part in "Drive $($free):\ can't be used","doesn't exist: $($free):\SC",'full folder path',"This is a file, not a folder. Enter a folder: $games\another game.txt","doesn't exist","isn't the one from version 3.0.0","is missing: $sc\missing\gfx\intro.mp4",'download page is open',"This isn't Java 25",
     'Missing here: disc 4 (SCPS10122)','two copies of disc 1','disc ID SCUS94491','needs BIN files','wrong format',$root,"$sc\good","$java\jdk","$cd\subfolders",'Nothing was changed') { Has $text $part }
   Has ([IO.File]::ReadAllText($pc.browser)) 'Severed-Chains/releases/tag/release-3.0.0'
   Check (!(Test-Path -LiteralPath $root)) 'Cancelling left an install folder'
   Check (@(Get-ChildItem -LiteralPath $pc.local).Count -eq 1) 'Cancelling left files in AppData'
+}
+
+Case 'Severed Chains files that are links or only in the cloud are never opened' {
+  $pc = New-Pc 'cloud'; $null = Add-Discs
+  # The file is marked as not on this PC, and locked: opening it would fail.
+  $cloud = Add-Support
+  [IO.File]::SetAttributes("$cloud\gfx\intro.mp4",'Offline')
+  $linked = "$($pc.places)\linked"; Copy-Item -LiteralPath "$Scratch\support\good" -Destination $linked -Recurse
+  Move-Item -LiteralPath "$linked\gfx" -Destination "$($pc.base)\real gfx"
+  $null = New-Item -ItemType Junction -Path "$linked\gfx" -Value "$($pc.base)\real gfx"
+  $held = [IO.File]::Open("$cloud\gfx\intro.mp4",'Open','Read','None')
+  try {
+    $text = Setup @('',$cloud,"$cloud\gfx",$linked,'Q') 2
+    Has $text "Severed Chains 3.0.0 wasn't found"
+    Check ([regex]::Matches($text,'only in the cloud').Count -eq 3) "Not refused three times: $text"
+    Has $text "$cloud\gfx\intro.mp4"; Has $text "$linked\gfx\intro.mp4"
+    foreach ($folder in $cloud,$linked) {
+      Has (Setup @() 2 @{} @('-InstallRoot',$pc.root,'-LocalSupport',$folder,'-JavaHome',$JavaHome,'-DiscFolder',"$Scratch\discs\one folder")) 'only in the cloud'
+    }
+    Check (!(Test-Path -LiteralPath $pc.root)) 'A refused folder left an install folder'
+    # A usable folder elsewhere is still accepted in the same Setup.
+    $null = Setup @('',$cloud,"$Scratch\support\good",'','N')
+  } finally { $held.Dispose() }
+  Check ((Release $pc.root) -match 'v0\.0\.5') 'Not installed'
 }
 
 Case 'Custom folder is remembered, and Play, Verify and Uninstall find it' {
@@ -294,6 +318,38 @@ Case 'Playing: short messages, clean log, and clear endings' {
   [IO.File]::Delete("$($pc.root)\runtime\lib\fixture.jar")
   $null = Setup @('')
   $null = Run $play
+}
+
+Case 'The log hides the user folder in every form, also for a Chinese account name' {
+  $name = -join [char[]](0x5F20,0x4E09,0x4E30,0x7684,0x7535,0x8111) + ' home'
+  $pc = New-Pc $name; $null = Add-Support; $null = Add-Discs
+  $temp = "$($pc.base)\Temp"; [void][IO.Directory]::CreateDirectory($temp)
+  $short = Split-Path (New-Object -ComObject Scripting.FileSystemObject).GetFolder($pc.base).ShortPath -Leaf
+  Check ($short -ne $name -and $short -match '^[\x20-\x7e]+$') 'This drive has no short names, so this case cannot run here'
+  $null = Setup @('','','N') 0 @{ TEMP=$temp; TMP=$temp }
+  $text = Run "$($pc.root)\Play HD.cmd" @() @() 2 @{ TEMP=$temp; TMP=$temp; LODTEST_GAME='fail' }
+  Has $text 'can show your folder names'
+  $log = Last-Log
+  foreach ($part in 'raw %USERPROFILE%','slashes %USERPROFILE%','"path":"%USERPROFILE%\\x"','spaces file:///%USERPROFILE%','encoded file:///%USERPROFILE%','lower file:///%USERPROFILE%','temp %USERPROFILE%') { Has $log $part }
+  $first = $name.Substring(0,2)
+  foreach ($file in Get-ChildItem -LiteralPath "$($pc.local)\LOD HD Player Chinese Setup\logs" -File) {
+    $log = [IO.File]::ReadAllText($file.FullName).ToLowerInvariant()
+    foreach ($part in $first,[Uri]::EscapeDataString($first).ToLowerInvariant(),$short.ToLowerInvariant(),'secretuser') { Lacks $log $part }
+  }
+}
+
+Case 'A flood on both outputs of the game loses no lines and does not block it' {
+  $pc = New-Pc 'flood'; $null = Add-Support; $null = Add-Discs; $null = Setup @('','','N')
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $null = Run "$($pc.root)\Play HD.cmd" @() @() 2 @{ LODTEST_GAME='flood' }
+  $log = Last-Log
+  Has $log 'exited 7'
+  $total = [int][regex]::Match($log,'(?m)^out total (\d+)').Groups[1].Value
+  foreach ($kind in @('out',$total),@('err',20000)) {
+    $numbers = @([regex]::Matches($log,"(?m)^$($kind[0]) (\d+)") | ForEach-Object { [int]$_.Groups[1].Value })
+    Check ($numbers.Count -eq $kind[1] -and $numbers[0] -eq 0 -and $numbers[-1] -eq $kind[1] - 1) "Lost lines of $($kind[0]): $($numbers.Count) of $($kind[1])"
+  }
+  Write-Host "  $total + 20,000 lines: $([int]$clock.Elapsed.TotalSeconds) s"
 }
 
 Case 'Deleted game data: the update explains it, and Uninstall then Setup recovers' {
