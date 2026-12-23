@@ -39,8 +39,10 @@
 1. Download the ZIP above, **extract all of it** to a new folder and double-click `Setup`.
 2. Choose where to install: press Enter for the default folder, or enter another one, for example `D:\Games`.
 3. Setup looks for Severed Chains, Java and your four disc images. If something isn't found, it asks for the folder.
-4. Check what it shows, press Enter and wait a few minutes.
+4. Check what it shows and press Enter. Unpacking takes about 5 to 15 minutes.
 5. Open the install folder and double-click `Play HD`.
+
+**If Windows shows "Windows protected your PC":** that's because the files are unsigned. Make sure you downloaded them from this project, then click **More info → Run anyway**. You don't need to turn off any Windows protection.
 
 The setup windows use Simplified or Traditional Chinese, following your Windows display language, with English alongside. Enter `T` to switch. The game's own text is Simplified.
 
