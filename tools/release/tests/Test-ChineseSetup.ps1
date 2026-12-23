@@ -120,13 +120,14 @@ Case 'Everything is entered by hand, with wrong answers first' {
   foreach ($kind in 'subfolders','twice','american','iso','converted','three') { Copy-Item -LiteralPath "$Scratch\discs\$kind" -Destination "$cd\$kind" -Recurse }
   Put "$java\jdk\release" "JAVA_VERSION=`"25.0.1`"`nOS_ARCH=`"amd64`"`n"; Put "$java\jdk\bin\java.exe" 'fixture'
   Put "$java\old\release" "JAVA_VERSION=`"21.0.1`"`nOS_ARCH=`"amd64`"`n"; Put "$java\old\bin\java.exe" 'fixture'
+  $free = @('QRSTUVWYZ'.ToCharArray() | Where-Object { ![IO.Directory]::Exists("$($_):\") })[0]
   $games = "$($pc.base)\D $game"; Put "$games\another game.txt" 'x'
-  $text = Setup @('relative','\\server\share',$games,
-    "$sc\nowhere","$sc\wrong","$sc\missing",'D',"`"$sc\good\gfx`"",
+  $text = Setup @('relative','\\server\share',"$($free):\Games",$games,
+    "$($free):\SC","$sc\nowhere","$sc\wrong","$sc\missing",'D',"`"$sc\good\gfx`"",
     "$java\old",$java,
     "$cd\three","$cd\twice","$cd\american","$cd\iso","$cd\converted","$cd\subfolders",'Q') 2 @{ JAVA_HOME='' }
   $root = "$games\LOD HD Player Chinese"
-  foreach ($part in 'full folder path',"doesn't exist","isn't the one from version 3.0.0","is missing: $sc\missing\gfx\intro.mp4",'download page is open',"This isn't Java 25",
+  foreach ($part in "no drive $($free):\","doesn't exist: $($free):\SC",'full folder path',"doesn't exist","isn't the one from version 3.0.0","is missing: $sc\missing\gfx\intro.mp4",'download page is open',"This isn't Java 25",
     'Missing here: disc 4 (SCPS10122)','two copies of disc 1','disc ID SCUS94491','needs BIN files','wrong format',$root,"$sc\good","$java\jdk","$cd\subfolders",'Nothing was changed') { Has $text $part }
   Has ([IO.File]::ReadAllText($pc.browser)) 'Severed-Chains/releases/tag/release-3.0.0'
   Check (!(Test-Path -LiteralPath $root)) 'Cancelling left an install folder'
@@ -366,7 +367,7 @@ Case 'Every known message still exists in the shared code' {
   }
   $stale = @(foreach ($entry in $texts.messages) {
     # Windows itself writes the first two, and the others are put together from parts.
-    if ($entry.when -match 'being used by another process|^\^Cannot find path|^\^Path is missing|^\^  \(\[A-Z\]|^\^\(The extracted files') { continue }
+    if ($entry.when -match 'being used by another process|^\^Cannot find (path|drive)|^\^Path is missing|^\^  \(\[A-Z\]|^\^\(The extracted files') { continue }
     if (!($strings | Where-Object { $_ -match $entry.when } | Select-Object -First 1)) { $entry.when }
   })
   Check (!$stale.Count) "No longer in the code: $($stale -join ' | ')"

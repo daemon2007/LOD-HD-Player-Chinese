@@ -24,6 +24,7 @@
     "installNotEmpty": { "zh": "这个文件夹里有别的文件，请选另一个：{0}", "en": "That folder contains other files. Choose another one: {0}" },
     "installIsMedia": { "zh": "不能装到解压压缩包的文件夹里，请选另一个。", "en": "It can't be installed into the folder you extracted the ZIP to. Choose another one." },
     "installNotWritable": { "zh": "没有权限在这里新建文件，请选另一个文件夹：{0}", "en": "Windows doesn't allow creating files there. Choose another folder: {0}" },
+    "driveMissing": { "zh": "这台电脑上没有 {0} 盘，或者盘里没有东西。", "en": "This PC has no drive {0}, or it is empty." },
     "installNoSpace": { "zh": "{0} 的空间不够：需要约 {1} GB，只剩 {2} GB。请先腾出空间，或选另一个盘。", "en": "Not enough space on {0}: about {1} GB is needed and {2} GB is free. Free some space or choose another drive." },
 
     "looking": { "zh": "正在查找需要的文件……", "en": "Looking for the files Setup needs..." },
@@ -196,6 +197,7 @@
     { "when": "^(The extracted files don't match the tested|Only .+ characters found in the disc font|Expected a raw)", "zh": "这四张光盘和我们测试过的 v1.0 汉化版不一样，或者镜像已损坏。", "en": "These discs differ from the tested v1.0 Chinese translation, or an image is damaged." },
     { "when": "^Missing or changed release file: ", "zh": "有程序文件缺失或被改过。请再运行一次压缩包里的 Setup.cmd 来修复。存档会保留。", "en": "A program file is missing or was changed. Run Setup.cmd from the ZIP again to repair it. Your saves are kept." },
 
+    { "when": "^Cannot find drive\\. A drive with the name '(.+)' does not exist", "zh": "这台电脑上没有 {1} 盘。", "en": "This PC has no drive {1}." },
     { "when": "^Cannot find path '(.+)' because it does not exist", "zh": "找不到这个文件夹：{1}", "en": "That folder doesn't exist: {1}" },
     { "when": "^Paste the extracted pack folder or choose Browse", "zh": "请先选择解压好的 4K 背景包文件夹。", "en": "Choose the extracted 4K pack folder first." },
     { "when": "^Choose the parent folder: (.+)$", "zh": "请选择它的上一层文件夹：{1}", "en": "Choose the folder above it: {1}" },

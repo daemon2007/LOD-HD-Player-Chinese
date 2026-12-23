@@ -359,6 +359,8 @@ function Resolve-InstallFolder([string]$Answer, [string]$Media) {
     return
   }
   if ($folder.Length -eq 2) { $folder += '\' }
+  $drive = [IO.Path]::GetPathRoot($folder)
+  if (![IO.Directory]::Exists($drive)) { Show-Player 'driveMissing' @($drive) 'Yellow'; return }
   $child = Join-Path $folder $playerFolderName
   $info = Get-InstallInfo $folder
   if ($info -and $info.state -eq 'other') { Show-Player 'installNormalPlayer' @() 'Yellow'; return }
