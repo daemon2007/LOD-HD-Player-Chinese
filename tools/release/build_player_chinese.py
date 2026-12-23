@@ -24,6 +24,7 @@ VERSION = '0.0.3-beta'
 # Setup takes these from the player's own Severed Chains 3.0.0 folder.
 HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
 NAME = 'sc-hd-player-chinese'
+TITLE_MENU = 'chinese/title_menu.png'
 MANAGER_CHANGES = (
     ("'LOD HD Player'),", "'LOD HD Player Chinese'),", 1),
     ("@('SCUS94491','SCUS94584','SCUS94585','SCUS94586')", "@('SCPS10119','SCPS10120','SCPS10121','SCPS10122')", 1),
@@ -89,6 +90,9 @@ def build(jdk, base_path, output):
         del rows['runtime/' + engine['path']]
         name = f'lod-game-{commit}.jar'
         data = jar.read_bytes()
+        with zipfile.ZipFile(jar) as engine_jar:
+            require(engine_jar.read(TITLE_MENU) == (REPO / 'src/main/resources' / TITLE_MENU).read_bytes(),
+                    'The Chinese title menu is not in the engine')
         engine.update(component=commit, file=name, path=name, bytes=len(data), sha256=sha(data))
         add('runtime/' + name, data)
         add('runtime/runtime-lock.json', json.dumps(lock, indent=2).encode('utf-8'))

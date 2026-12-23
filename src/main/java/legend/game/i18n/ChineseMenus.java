@@ -10,6 +10,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +46,11 @@ public final class ChineseMenus {
   private static final String NOT_AT_LINE_START = "，。、；：？！）』」·~+";
   private static final Pattern NUMBERED_SAVE = Pattern.compile("^(.+?)( \\d+)$");
 
+  /** Widths of the title screen menu's words in title_menu.png, with the margins. Printed by tools/lang/title_menu_zh.py. */
+  public static final int[] TITLE_MENU_WIDTHS = {211, 211, 119, 119, 211};
+  /** Where the keys go after "convert memcard" and "update available", which are both this wide */
+  public static final float TITLE_HOTKEY_X = 73.0f;
+
   private static Map<String, String> loaded;
 
   /** The texts to use in place of the English ones. Empty until the discs are unpacked, since the characters are drawn with the disc font. */
@@ -64,6 +70,15 @@ public final class ChineseMenus {
     }
 
     return loaded;
+  }
+
+  /** The words of the title screen menu are a picture, laid out like gfx/ui/title_menu.png */
+  public static byte[] titleMenu() {
+    try(final InputStream stream = ChineseMenus.class.getResourceAsStream(RESOURCES + "title_menu.png")) {
+      return stream.readAllBytes();
+    } catch(final IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   /** For English text that's written in the code. Pass it through here when it's displayed, not where it's stored or compared. */

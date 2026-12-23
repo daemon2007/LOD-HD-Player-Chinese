@@ -35,7 +35,7 @@
 
 ## 已知问题 / Known limits
 
-- 对话、菜单、物品名和敌人名都是中文。画在图片里的文字（例如标题画面、GOLD、LV）仍是英文，安装窗口也是英文。/ Dialogue, menus, item names and enemy names are Chinese. Words drawn into pictures, such as the title screen, GOLD and LV, are still English, and so are the setup windows.
+- 对话、菜单、物品名和敌人名都是中文。画在图片里的文字（例如标题图案、GOLD、LV）仍是英文，安装窗口也是英文。/ Dialogue, menus, item names and enemy names are Chinese. Words drawn into pictures, such as the title logo, GOLD and LV, are still English, and so are the setup windows.
 - 菜单里的部分文字是我们自己翻译的，可能有不自然的地方。/ Some of the menu text is our own translation and may read oddly.
 - 存档名和进度名只能用键盘输入英文字母、数字和符号。/ You can only type English letters, numbers and symbols in save and campaign names.
 - 如果标题画面要求给旧存档起一个进度名称，请使用英文名；中文名在列表里会显示为一串代码，但存档不受影响。中文的设定方案名也会显示为代码。/ If the title screen asks you to name a group of old saves, use an English name. A Chinese one shows as a code in the list, but the saves still work. Settings presets with Chinese names show as a code too.
@@ -45,6 +45,6 @@
 
 ## 致谢 / Credits
 
-中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。本版本的源代码随附在文件名以 `engine-source.zip` 结尾的压缩包中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
+中文翻译：龙骑士传说吧、意志之路。4K 背景：qmqz。引擎：Severed Chains（AGPL-3.0）。标题菜单的文字使用 Noto Serif SC 字体（SIL OFL 1.1）绘制。本版本的源代码随附在文件名以 `engine-source.zip` 结尾的压缩包中，但不含需要从官方 Severed Chains 3.0.0 取得的 `gfx/intro.mp4` 和 `patches/replacements/chester.tim`。
 
-Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The source for this build is in the accompanying ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.
+Chinese translation by 龙骑士传说吧 and 意志之路. 4K backgrounds by qmqz. Engine: Severed Chains (AGPL-3.0). The title menu words were drawn with the Noto Serif SC font (SIL OFL 1.1). The source for this build is in the accompanying ZIP whose name ends in `engine-source.zip`, except `gfx/intro.mp4` and `patches/replacements/chester.tim`, which come from the official Severed Chains 3.0.0.

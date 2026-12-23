@@ -5,7 +5,10 @@ import legend.game.unpacker.FileData;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -127,6 +130,46 @@ class ChineseMenusTest {
   void countsPunctuationAfterALineBreak() {
     final String ten = "一二三四五六七八九十";
     assertEquals("一\n+" + ten + "\n二", ChineseMenus.wrap("一\n+" + ten + "二"));
+  }
+
+  @Test
+  void titleMenuHasTheLayoutOfTheEnglishOne() throws IOException {
+    final BufferedImage chinese = ImageIO.read(new ByteArrayInputStream(ChineseMenus.titleMenu()));
+    final BufferedImage english = ImageIO.read(Path.of("gfx/ui/title_menu.png").toFile());
+    assertEquals(english.getWidth(), chinese.getWidth());
+    assertEquals(english.getHeight(), chinese.getHeight());
+
+    for(int row = 0; row < 7; row++) {
+      final int right = lastColumn(chinese, 0, row);
+      assertTrue(right > 0, "No words in row " + row);
+      assertTrue(lastColumn(chinese, 512, row) > right, "No shadow in row " + row);
+
+      if(row < ChineseMenus.TITLE_MENU_WIDTHS.length) {
+        assertEquals(right + 16, ChineseMenus.TITLE_MENU_WIDTHS[row], "Width of row " + row);
+      }
+    }
+
+    // The icons are the same
+    for(int y = 7 * 64; y < 8 * 64; y++) {
+      for(int x = 0; x < 128; x++) {
+        final int expected = english.getRGB(x, y);
+        final int actual = chinese.getRGB(x, y);
+        assertTrue(expected == actual || expected >>> 24 == 0 && actual >>> 24 == 0, "Icons differ at " + x + ", " + y);
+      }
+    }
+  }
+
+  /** How far the visible pixels go, from the start of the words or the shadows */
+  private static int lastColumn(final BufferedImage image, final int left, final int row) {
+    for(int x = 511; x >= 0; x--) {
+      for(int y = row * 64; y < (row + 1) * 64; y++) {
+        if(image.getRGB(left + x, y) >>> 24 != 0) {
+          return x + 1;
+        }
+      }
+    }
+
+    return 0;
   }
 
   /** Made-up codes and characters, nothing from the discs */

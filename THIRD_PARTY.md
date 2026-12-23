@@ -12,6 +12,10 @@ The historical `v0.1.0-beta` runtime dependency record remains available at the 
 
 For FFmpeg use both the [Bytedeco 1.5.13 presets and build scripts](https://github.com/bytedeco/javacpp-presets/tree/1.5.13/ffmpeg) and the matching [FFmpeg release source](https://ffmpeg.org/releases/). Satisfy the source, notices, and replacement or relinking requirements applicable to the exact native build and linked components. [FFmpeg legal guidance](https://ffmpeg.org/legal.html)
 
+## Chinese title menu
+
+The words in `src/main/resources/chinese/title_menu.png` were drawn with [Noto Serif SC Bold](https://github.com/notofonts/noto-cjk/tree/main/Serif), SIL Open Font License 1.1, by `tools/lang/title_menu_zh.py`. The font itself is not included.
+
 ## Local game-support prerequisites
 
 The official game-support objects (`gfx/intro.mp4` and `patches/replacements/chester.tim`) are local prerequisites. Obtain them from [the official Severed Chains 3.0.0 distribution](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0). Original PS1 resources and player saves are supplied locally.
