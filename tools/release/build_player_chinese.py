@@ -20,10 +20,8 @@ from build_player_v013 import CATALOG, REPO, TOOL, require, sha
 from build_player_v019 import LAUNCHERS, check_state_files
 from stage_player_v016 import build_jar
 
-# Fill this in once v0.1.9 is published and its tag has the tree BASE_TREE.
-BASE_SHA = None
+BASE_SHA = '49710099511ba8f512232bd81d22f84e06b5b3fd31f524e474fc310edf68d5cd'
 BASE_RELEASE = 'sc-hd-player-v0.1.9-beta'
-BASE_TREE = 'f6f3f342e79d1fb4ee73f80624a3265fbb3eae88'
 VERSION = '0.0.5-beta'
 # Setup takes these from the player's own Severed Chains 3.0.0 folder.
 HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
@@ -182,7 +180,6 @@ def write(output, index, sources, base, version=VERSION):
 
 
 def build(jdk, base_path, output):
-    require(BASE_SHA is not None, f'Wait until {BASE_RELEASE} is published, check that its tag has the tree {BASE_TREE}, then fill in BASE_SHA')
     require(sha(base_path) == BASE_SHA, f'Expected the exact published {BASE_RELEASE} ZIP')
     require('severed_chains_windows' not in str(output.resolve()).casefold(), 'Refusing the protected installation')
     require(not release.git('status', '--porcelain'), 'Commit every change before packaging')
