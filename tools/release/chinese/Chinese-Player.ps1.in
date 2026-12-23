@@ -4,7 +4,7 @@
 
 $playerHome = Join-Path $env:LOCALAPPDATA 'LOD HD Player Chinese Setup'
 $playerFolderName = 'LOD HD Player Chinese'
-$player = @{ log=$null; logPath=''; logged=0; reason=''; opened=$false; hidden=$false; changed=$false; empty=0; nearby=$null; native=$null }
+$player = @{ log=$null; logPath=''; logged=0; reason=''; opened=$false; hidden=$false; changed=$false; empty=0; nearby=$null; native=$null; clicks=-1 }
 $playerUnattended = $env:LOD_HD_UNATTENDED -eq '1'
 
 # ---- Log file ----
@@ -199,6 +199,13 @@ function Set-PlayerWindow([bool]$Minimized) {
   # 7: minimize without taking the focus from the game. 9: restore.
   [LodPlayerNative]::Show($(if ($Minimized) { 7 } else { 9 }))
   $player.hidden = $Minimized
+}
+
+# A click in the window must not pause the work. While Setup asks questions, clicks stay as they are, for pasting.
+function Set-PlayerClicks([bool]$Allowed) {
+  if ($playerUnattended -or $Allowed -ne ($player.clicks -ge 0) -or !(Initialize-PlayerNative)) { return }
+  if ($Allowed) { [void][LodPlayerNative]::ClickSelect($player.clicks); $player.clicks = -1 }
+  else { $player.clicks = [LodPlayerNative]::ClickSelect(-1) }
 }
 
 # ---- Desktop shortcut ----
@@ -700,6 +707,7 @@ function Initialize-PlayerSetup($receipt, [string]$root, [string]$media, [string
   }
   Save-PlayerSettings $root (Read-PlayerSettings).shortcut
   $player.changed = $true
+  Set-PlayerClicks $false
   Show-PlayerGap
   Show-Player $(if ($receipt -and $receipt.index -cne $indexPin) { 'updating' } else { 'installing' })
   return @{ Jdk=$jdk; Retail=$data.files; Support=$support; Discs=$selection }
@@ -735,8 +743,6 @@ function Invoke-PlayerJava($Start, [ValidateSet('unpack','check','play')][string
   $Start.RedirectStandardError = $true
   $Start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
   $Start.StandardErrorEncoding = [Text.UTF8Encoding]::new($false)
-  $clicks = -1
-  if ($Mode -ne 'play' -and (Initialize-PlayerNative)) { $clicks = [LodPlayerNative]::ClickSelect(-1) }
   $clock = [Diagnostics.Stopwatch]::StartNew()
   $lastTick = $lastLine = 0
   $minutes = 0
@@ -775,7 +781,6 @@ function Invoke-PlayerJava($Start, [ValidateSet('unpack','check','play')][string
     return $process.ExitCode
   } finally {
     $process.Dispose()
-    if ($clicks -ge 0) { [void][LodPlayerNative]::ClickSelect($clicks) }
   }
 }
 
@@ -819,6 +824,7 @@ $sceneryPromptHandler = {
 
 function Start-Player {
   try { $Host.UI.RawUI.WindowTitle = (Get-PlayerText 'shortcutName') -join ' / ' } catch { }
+  if ($Action -ne 'Setup') { Set-PlayerClicks $false }
   Open-PlayerLog $Action
   Write-PlayerLog "$releaseId $Action, Windows $([Environment]::OSVersion.Version), PowerShell $($PSVersionTable.PSVersion), code page $([Console]::OutputEncoding.CodePage)"
   if ($Action -eq 'Setup') { Show-Player 'setupTitle' }
@@ -860,6 +866,7 @@ function Show-PlayerFailure($Record) {
 }
 
 function Complete-Player([int]$Code, [string]$Root) {
+  Set-PlayerClicks $true
   if (!$Code) {
     if ($Action -eq 'Setup') {
       Show-PlayerGap

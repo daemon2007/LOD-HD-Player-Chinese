@@ -118,6 +118,8 @@ function Show-Inventory {
   $form.UseWaitCursor=$true
   $form.Refresh()
   try {
+    $typed=$folder.Text.Trim().Trim([char]34)
+    if ($typed -and !(Test-Path -LiteralPath $typed)) { $status.Text=Join-Text 'folderMissing' @($typed); return }
     $candidate=Resolve-SceneryPackInput $folder.Text
     $rows = @(Get-SceneryInventory $candidate $State $JavaHome)
     $folder.Text=$candidate

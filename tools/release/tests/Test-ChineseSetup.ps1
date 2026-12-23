@@ -294,6 +294,19 @@ Case 'Playing: short messages, clean log, and clear endings' {
   $null = Run $play
 }
 
+Case 'Deleted game data: the update explains it, and Uninstall then Setup recovers' {
+  $pc = New-Pc 'recover'; $null = Add-Support; $null = Add-Discs; $null = Setup-Old $pc.root
+  Put "$($pc.root)\state\saves\slot\a.dsav" 'my progress'
+  Remove-Item -LiteralPath "$($pc.root) Retail Data" -Recurse
+  $text = Setup @('','Q') 2
+  Has $text 'If you deleted it: enter Q, run Uninstall.cmd'
+  Check ((Release $pc.root) -match 'v0\.0\.4') 'Changed after Q'
+  $null = Run "$($pc.root)\Uninstall.cmd"
+  $null = Setup @('','','N')
+  Check ((Release $pc.root) -match 'v0\.0\.5') 'Not recovered'
+  Check ([IO.File]::ReadAllText("$($pc.root)\state\saves\slot\a.dsav") -ceq 'my progress') 'Save lost'
+}
+
 Case 'Commands without a finished install, and the installed Setup.cmd' {
   $pc = New-Pc 'early'; $null = Add-Support; $null = Add-Discs
   Has (Run "$($pc.media)\Play HD.cmd" @() @() 2) "isn't installed yet"
@@ -352,11 +365,14 @@ Case 'Every known message still exists in the shared code' {
     foreach ($match in [regex]::Matches([IO.File]::ReadAllText($java),'"((?:[^"\\]|\\.)+)"')) { $strings.Add($match.Groups[1].Value) }
   }
   $stale = @(foreach ($entry in $texts.messages) {
-    # Windows itself writes this one, and these two are put together from parts.
-    if ($entry.when -match 'being used by another process|^\^Path is missing|^\^  \(\[A-Z\]|^\^\(The extracted files') { continue }
+    # Windows itself writes the first two, and the others are put together from parts.
+    if ($entry.when -match 'being used by another process|^\^Cannot find path|^\^Path is missing|^\^  \(\[A-Z\]|^\^\(The extracted files') { continue }
     if (!($strings | Where-Object { $_ -match $entry.when } | Select-Object -First 1)) { $entry.when }
   })
   Check (!$stale.Count) "No longer in the code: $($stale -join ' | ')"
+  foreach ($entry in $texts.messages) {
+    if ($entry.key) { Check ([bool]$texts.text.($entry.key) -and !$texts.text.($entry.key).zh.Contains('{')) "Unusable text: $($entry.key)" }
+  }
   foreach ($name in $texts.text.PSObject.Properties.Name) {
     $entry = $texts.text.$name
     Check ([bool]$entry.zh) "No Chinese text: $name"

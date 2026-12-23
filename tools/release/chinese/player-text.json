@@ -63,7 +63,7 @@
     "unpacking": { "zh": "正在解包游戏数据，大约需要 5 到 15 分钟。请不要关闭这个窗口，也不要在里面点击。", "en": "Unpacking the game data. This takes about 5 to 15 minutes. Don't close this window or click in it." },
     "minutes": { "zh": "已经过 {0} 分钟", "en": "{0} min so far" },
     "checking": { "zh": "正在检查文件，可能需要几分钟。不要关闭这个窗口。", "en": "Checking the files. This can take a few minutes. Don't close this window." },
-    "nativeAsk": { "zh": "找不到解包好的游戏数据：{0}", "en": "The unpacked game data is missing: {0}" },
+    "nativeAsk": { "zh": "找不到解包好的游戏数据：{0}\n如果已经删掉了：输入 Q，运行安装文件夹里的 Uninstall.cmd（存档会保留），再运行这个 Setup.cmd。", "en": "The unpacked game data is missing: {0}\nIf you deleted it: enter Q, run Uninstall.cmd in the install folder (your saves are kept), then run this Setup.cmd again." },
     "nativePrompt": { "zh": "如果你移动过它，请输入现在的位置（名为 files 的文件夹）；输入 Q 取消", "en": "If you moved it, enter where it is now (the folder named files); Q to cancel" },
 
     "shortcutPrompt": { "zh": "要在桌面上放一个 Play HD 的快捷方式吗？按回车键 = 要，输入 N = 不要", "en": "Put a shortcut to Play HD on the desktop? Enter = yes, N = no" },
@@ -196,6 +196,7 @@
     { "when": "^(The extracted files don't match the tested|Only .+ characters found in the disc font|Expected a raw)", "zh": "这四张光盘和我们测试过的 v1.0 汉化版不一样，或者镜像已损坏。", "en": "These discs differ from the tested v1.0 Chinese translation, or an image is damaged." },
     { "when": "^Missing or changed release file: ", "zh": "有程序文件缺失或被改过。请再运行一次压缩包里的 Setup.cmd 来修复。存档会保留。", "en": "A program file is missing or was changed. Run Setup.cmd from the ZIP again to repair it. Your saves are kept." },
 
+    { "when": "^Cannot find path '(.+)' because it does not exist", "zh": "找不到这个文件夹：{1}", "en": "That folder doesn't exist: {1}" },
     { "when": "^Paste the extracted pack folder or choose Browse", "zh": "请先选择解压好的 4K 背景包文件夹。", "en": "Choose the extracted 4K pack folder first." },
     { "when": "^Choose the parent folder: (.+)$", "zh": "请选择它的上一层文件夹：{1}", "en": "Choose the folder above it: {1}" },
     { "when": "^Select a local path without traversal", "zh": "请选择这台电脑上的文件夹，不能用网络位置。", "en": "Choose a folder on this PC. Network locations don't work." },
