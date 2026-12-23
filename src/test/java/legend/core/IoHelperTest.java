@@ -1,5 +1,6 @@
 package legend.core;
 
+import com.github.slugify.Slugify;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,6 +23,19 @@ class IoHelperTest {
     assertEquals(expected, IoHelper.slugName(" 测试", true));
     assertEquals(expected, IoHelper.slugName("　测试　", true));
     assertNotEquals(expected, IoHelper.slugName("测 试", true));
+  }
+
+  @Test
+  void wideSpacesAroundAnEnglishNameDoNotMakeItDifferent() {
+    assertEquals("test", IoHelper.slugName("Test", true));
+    assertEquals("test", IoHelper.slugName("　Test　", true));
+    assertEquals("test", IoHelper.slugName(" Test ", true));
+
+    // Same settings as before Chinese names were handled
+    final Slugify original = Slugify.builder().underscoreSeparator(true).customReplacement("'", "").customReplacement("-", "_").build();
+    for(final String name : new String[] {"Test", "　Test　", " Test ", "测试"}) {
+      assertEquals(original.slugify(name), IoHelper.slugName(name, false));
+    }
   }
 
   @Test

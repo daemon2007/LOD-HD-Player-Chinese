@@ -60,12 +60,16 @@ public final class IoHelper {
 
   /** Slugs leave out Chinese characters, so different names could end up as the same file. The checksum keeps them apart. */
   static String slugName(final String name, final boolean chinese) {
-    if(!chinese || name.chars().allMatch(chr -> chr < 0x80)) {
+    if(!chinese) {
       return SLUG.slugify(name);
     }
 
     // Spaces around a name don't make it a different one
     final String stripped = name.strip();
+    if(stripped.chars().allMatch(chr -> chr < 0x80)) {
+      return SLUG.slugify(stripped);
+    }
+
     final CRC32 crc = new CRC32();
     crc.update(stripped.getBytes(StandardCharsets.UTF_8));
     return "%s_%08x".formatted(SLUG.slugify(stripped), crc.getValue());
