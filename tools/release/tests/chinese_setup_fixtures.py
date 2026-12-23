@@ -1,7 +1,8 @@
 """Small offline fixtures for Test-ChineseSetup.ps1.
 
-Two releases of the Chinese-disc build with the real installer and launcher and a tiny stand-in for the engine:
-media5 from this code, media4 from the published 0.0.4 code (commit OLD, so this needs the full Git history).
+Releases with the real installer and launcher and a tiny stand-in for the engine: media-new from this code, media-0.0.4
+and media-0.0.5 from the code of those releases (commits in OLD, so this needs the full Git history), and media-english,
+the normal Player from this code.
 The disc images are fake: only the header Setup reads.
 """
 import argparse
@@ -15,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OLD = '0716af8c8dc37b0260da387c68654c70b9b84a44'
+OLD = {'0.0.4': '0716af8c8dc37b0260da387c68654c70b9b84a44', '0.0.5': 'b4a9cedb962520400a3eef8d6e0ed3b705d856a7'}
 VOLUMES = ('SCPS10119', 'SCPS10120', 'SCPS10121', 'SCPS10122')
 INTRO, CHESTER = b'locally supplied intro', b'locally supplied picture'
 
@@ -143,37 +144,49 @@ def initial_files(jar):
     }
 
 
-def release(builder, tool, files, launchers, output, version, write):
+def release(files, launchers, output, name, version, write):
     files = dict(files, **{'runtime/' + name: data for name, data in launchers.items()})
     local = {'state/gfx/intro.mp4', 'state/patches/replacements/chester.tim'}
     rows = [dict(path=path, bytes=len(data), sha256=digest(data), kind='local' if path in local else 'object')
             for path, data in files.items()]
     index = dict(schema='sc-hd-content-addressed-v1', runtime_lock_sha256=digest(files['runtime/runtime-lock.json']), files=rows)
-    asset = write(output / ('zip-' + version), index, {digest(data): data for data in files.values()}, version)
+    asset = write(output / ('zip-' + name), index, {digest(data): data for data in files.values()}, version)
     with zipfile.ZipFile(asset) as bundle:
-        bundle.extractall(output / ('media' + version.split('-')[0].split('.')[2]))
+        bundle.extractall(output / ('media-' + name))
 
 
-def new_release(output, jdk, version):
+def new_release(output, jdk):
     sys.path.insert(0, str(HERE.parent))
     import build_player_chinese as chinese
     chinese.configure()
-    release(chinese, HERE.parent, initial_files(engine(output, jdk)), chinese.runtime_files(), output, version,
+    release(initial_files(engine(output, jdk)), chinese.runtime_files(), output, 'new', chinese.VERSION,
             lambda folder, index, sources, number: chinese.write(folder, index, sources, None, number))
 
 
-def old_release(output, jdk):
-    archive = subprocess.run(['git', '-C', str(HERE.parent), 'archive', '--format=tar', OLD, '.'], check=True, capture_output=True).stdout
+def english_release(output, jdk):
+    sys.path.insert(0, str(HERE.parent))
+    import build_player_v019 as player
+    release(initial_files(engine(output, jdk)), {name: (HERE.parent / name).read_bytes() for name in player.LAUNCHERS},
+            output, 'english', player.VERSION,
+            lambda folder, index, sources, number: player.release.write_release(folder, index, sources, None, number, ''))
+
+
+def old_release(output, jdk, version):
+    archive = subprocess.run(['git', '-C', str(HERE.parent), 'archive', '--format=tar', OLD[version], '.'], check=True, capture_output=True).stdout
     # REPO is two folders above the tools, and the catalog is read from there.
-    tool = output / 'old/tools/release'
+    tool = output / f'old-{version}/tools/release'
     tool.mkdir(parents=True)
     tarfile.open(fileobj=io.BytesIO(archive)).extractall(tool, filter='data')
     sys.path.insert(0, str(tool))
     import build_player_chinese as chinese
     builder = chinese.release
-    builder.ACTIONS = {name: action for name, action in builder.ACTIONS.items() if action != 'Update'}
-    launchers = {name: (tool / name).read_bytes() for name in chinese.LAUNCHERS}
-    release(chinese, tool, initial_files(engine(output, jdk)), launchers, output, '0.0.4-beta',
+    if version == '0.0.4':
+        builder.ACTIONS = {name: action for name, action in builder.ACTIONS.items() if action != 'Update'}
+        launchers = {name: (tool / name).read_bytes() for name in chinese.LAUNCHERS}
+    else:
+        chinese.configure()
+        launchers = chinese.runtime_files()
+    release(initial_files(engine(output, jdk)), launchers, output, version, version + '-beta',
             lambda folder, index, sources, number: builder.write_release(
                 folder, index, sources, None, number, '', name=chinese.NAME, title='LOD-HD-Player-Chinese',
                 readme='CHINESE-README.md', edit=chinese.edit_manager))
@@ -202,10 +215,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('jdk', type=Path)
-    parser.add_argument('--old', action='store_true', help='write the 0.0.4 release instead')
+    # A process of its own for each: they load different versions of the same modules.
+    parser.add_argument('release', choices=('new', 'english', *OLD))
     arguments = parser.parse_args()
-    if arguments.old:
-        old_release(arguments.output, arguments.jdk)
+    if arguments.release in OLD:
+        old_release(arguments.output, arguments.jdk, arguments.release)
+    elif arguments.release == 'english':
+        english_release(arguments.output, arguments.jdk)
     else:
-        new_release(arguments.output, arguments.jdk, '0.0.5-beta')
+        new_release(arguments.output, arguments.jdk)
         folders(arguments.output)

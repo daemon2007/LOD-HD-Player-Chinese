@@ -4,7 +4,7 @@
   Setup, start-up messages, logs, shortcut and uninstall of the Chinese-disc build, on small offline fixtures.
 .DESCRIPTION
   Answers Setup's real questions. Never looks at, or writes to, the usual folders of this PC. The fixture game shows a
-  small window for a few seconds. Needs the full Git history (for the 0.0.4 release) and a JDK 25.
+  small window for a few seconds. Needs the full Git history (for the 0.0.4 and 0.0.5 releases) and a JDK 25.
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Python, [Parameter(Mandatory)][string]$JavaHome, [Parameter(Mandatory)][string]$Scratch, [string]$Only = '')
@@ -13,8 +13,8 @@ if ($PSVersionTable.PSEdition -ne 'Desktop') { throw 'Run with Windows PowerShel
 $Scratch = [IO.Path]::GetFullPath($Scratch)
 if (Test-Path -LiteralPath $Scratch) { throw 'Select a new fixture directory.' }
 [void][IO.Directory]::CreateDirectory("$Scratch\temp")
-foreach ($extra in @(),@('--old')) {
-  & $Python -B (Join-Path $PSScriptRoot 'chinese_setup_fixtures.py') $Scratch $JavaHome @extra
+foreach ($release in 'new','0.0.4','0.0.5','english') {
+  & $Python -B (Join-Path $PSScriptRoot 'chinese_setup_fixtures.py') $Scratch $JavaHome $release
   if ($LASTEXITCODE) { throw 'Could not build offline packages.' }
 }
 # Folder names with spaces and Chinese letters. This file is ASCII, so they are written as code points.
@@ -44,7 +44,7 @@ function New-Pc([string]$Name) {
   $base = Join-Path $Scratch "pc\$Name"
   $pc = @{ base=$base; local="$base\Local AppData"; desktop="$base\One Drive\$desk"; places="$base\Downloads"; media="$base\$game ZIP\new"; old="$base\$game ZIP\old"; browser="$base\browser.txt" }
   foreach ($folder in $pc.local,$pc.desktop,$pc.places) { [void][IO.Directory]::CreateDirectory($folder) }
-  Copy-Item -LiteralPath "$Scratch\media5" -Destination $pc.media -Recurse
+  Copy-Item -LiteralPath "$Scratch\media-new" -Destination $pc.media -Recurse
   $pc.root = "$($pc.local)\LOD HD Player Chinese"
   $pc.link = "$($pc.desktop)\$linkName HD " + (-join [char[]](0x4E2D,0x6587,0x7248)) + '.lnk'
   $script:case = $pc
@@ -87,11 +87,12 @@ function Run([string]$Program, [string[]]$Arguments = @(), [string[]]$Answers = 
 function Setup([string[]]$Answers = @(), [int]$Code = 0, [hashtable]$Environment = @{}, [string[]]$Arguments = @()) {
   Run "$($script:case.media)\Setup.cmd" $Arguments $Answers $Code $Environment
 }
-# The 0.0.4 Setup, with every folder on its command line.
-function Setup-Old([string]$Root, [int]$Code = 0, [hashtable]$Environment = @{}) {
+# The Setup of another release, with every folder on its command line.
+function Setup-Old([string]$Root, [int]$Code = 0, [hashtable]$Environment = @{}, [string]$Release = '0.0.4') {
   $pc = $script:case
-  if (!(Test-Path -LiteralPath $pc.old)) { Copy-Item -LiteralPath "$Scratch\media4" -Destination $pc.old -Recurse }
-  Run "$($pc.old)\Setup.cmd" @('-InstallRoot',$Root,'-LocalSupport',"$Scratch\support\good",'-JavaHome',$JavaHome,'-DiscFolder',"$Scratch\discs\one folder") @() $Code $Environment
+  $media = "$($pc.old) $Release"
+  if (!(Test-Path -LiteralPath $media)) { Copy-Item -LiteralPath "$Scratch\media-$Release" -Destination $media -Recurse }
+  Run "$media\Setup.cmd" @('-InstallRoot',$Root,'-LocalSupport',"$Scratch\support\good",'-JavaHome',$JavaHome,'-DiscFolder',"$Scratch\discs\one folder") @() $Code $Environment
 }
 function Last-Log { [IO.File]::ReadAllText((Get-ChildItem -LiteralPath "$($script:case.local)\LOD HD Player Chinese Setup\logs" -File | Sort-Object LastWriteTime,Name | Select-Object -Last 1).FullName) }
 
@@ -104,7 +105,7 @@ function Case([string]$Name, [scriptblock]$Body) {
 Case 'First install: everything is found and Enter is enough' {
   $pc = New-Pc 'first'; $support = Add-Support; $discs = Add-Discs
   $text = Setup @('','','')
-  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.0.5-beta') 'Not installed'
+  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.1.9-beta') 'Not installed'
   Check ((Native $pc.root) -ceq "$($pc.root) Retail Data\files") 'Wrong data folder'
   foreach ($part in $support,$discs,$JavaHome,$pc.root,'Finished!','double-click Play HD') { Has $text $part }
   foreach ($part in 'Assembler','Preparing the runtime','Fresh retail','SCUS','NTSC') { Lacks $text $part }
@@ -124,12 +125,13 @@ Case 'Everything is entered by hand, with wrong answers first' {
   $free = @('QRSTUVWYZ'.ToCharArray() | Where-Object { ![IO.Directory]::Exists("$($_):\") })[0]
   $games = "$($pc.base)\D $game"; Put "$games\another game.txt" 'x'
   $text = Setup @('relative','\\server\share',"$($free):\Games","$games\another game.txt",$games,
-    "$($free):\SC","$sc\nowhere","$sc\wrong","$sc\missing",'D',"`"$sc\good\gfx`"",
+    "$($free):\SC","$sc\nowhere","$games\another game.txt","$sc\wrong","$sc\missing",'D',"`"$sc\good\gfx`"",
     "$java\old",$java,
     "$cd\three","$cd\twice","$cd\american","$cd\iso","$cd\converted","$cd\subfolders",'Q') 2 @{ JAVA_HOME='' }
   $root = "$games\LOD HD Player Chinese"
   foreach ($part in "Drive $($free):\ can't be used","doesn't exist: $($free):\SC",'full folder path',"This is a file, not a folder. Enter a folder: $games\another game.txt","doesn't exist","isn't the one from version 3.0.0","is missing: $sc\missing\gfx\intro.mp4",'download page is open',"This isn't Java 25",
     'Missing here: disc 4 (SCPS10122)','two copies of disc 1','disc ID SCUS94491','needs BIN files','wrong format',$root,"$sc\good","$java\jdk","$cd\subfolders",'Nothing was changed') { Has $text $part }
+  Check ([regex]::Matches($text,'This is a file, not a folder').Count -eq 2) 'A file entered as the Severed Chains folder was not explained'
   Has ([IO.File]::ReadAllText($pc.browser)) 'Severed-Chains/releases/tag/release-3.0.0'
   Check (!(Test-Path -LiteralPath $root)) 'Cancelling left an install folder'
   Check (@(Get-ChildItem -LiteralPath $pc.local).Count -eq 1) 'Cancelling left files in AppData'
@@ -156,21 +158,21 @@ Case 'Severed Chains files that are links or only in the cloud are never opened'
     # A usable folder elsewhere is still accepted in the same Setup.
     $null = Setup @('',$cloud,"$Scratch\support\good",'','N')
   } finally { $held.Dispose() }
-  Check ((Release $pc.root) -match 'v0\.0\.5') 'Not installed'
+  Check ((Release $pc.root) -match 'v0\.1\.9') 'Not installed'
 }
 
 Case 'Custom folder is remembered, and Play, Verify and Uninstall find it' {
   $pc = New-Pc 'custom'; $null = Add-Support; $null = Add-Discs 'subfolders'
   $root = "$($pc.base)\D drive\$game folder"
   $null = Setup @($root,'','N')
-  Check ((Release $root) -match 'v0\.0\.5') 'Not installed in the chosen folder'
+  Check ((Release $root) -match 'v0\.1\.9') 'Not installed in the chosen folder'
   Check (!(Test-Path -LiteralPath $pc.root)) 'Also installed in the default folder'
   Check (!(Test-Path -LiteralPath $pc.link)) 'Shortcut made after N'
   Has (Run "$($pc.media)\Repair or Verify.cmd") 'No problems found'
   Has (Run "$root\Repair or Verify.cmd") 'No problems found'
   Put "$root\state\saves\slot\a.dsav" 'my progress'
   $text = Setup @('','')
-  Has $text "Found your Chinese version (0.0.5): $root"
+  Has $text "Found your Chinese version (0.1.9): $root"
   Has (Run "$root\Uninstall.cmd") 'Uninstalled'
   Check ([IO.File]::ReadAllText("$root\state\saves\slot\a.dsav") -ceq 'my progress') 'Save lost'
   # Install again: the old folder and the unpacked data are offered, and no discs are needed.
@@ -181,37 +183,41 @@ Case 'Custom folder is remembered, and Play, Verify and Uninstall find it' {
   Check ([IO.File]::ReadAllText("$root\state\saves\slot\a.dsav") -ceq 'my progress') 'Save lost'
 }
 
-Case 'Update from 0.0.4 in the default folder keeps saves and asks for nothing else' {
-  $pc = New-Pc 'update'
-  $null = Setup-Old $pc.root
+foreach ($from in '0.0.4','0.0.5') { Case "Update from $from in the default folder keeps saves and asks for nothing else" {
+  $pc = New-Pc "update $from"
+  $null = Setup-Old $pc.root 0 @{} $from
   Put "$($pc.root)\state\saves\slot\a.dsav" 'my progress'
   $before = @(Snapshot "$($pc.root)\state\saves"); $data = @(Snapshot "$($pc.root) Retail Data")
   $text = Setup @('','N')
-  Has $text "Found your Chinese version (0.0.4): $($pc.root)"
+  Has $text "Found your Chinese version ($from): $($pc.root)"
   Has $text 'updated and your saves were kept'
-  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.0.5-beta') 'Not updated'
+  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.1.9-beta') 'Not updated'
   Check (!(Compare-Object $before @(Snapshot "$($pc.root)\state\saves"))) 'Saves changed'
   Check (!(Compare-Object $data @(Snapshot "$($pc.root) Retail Data"))) 'Game data changed'
   $null = Run "$($pc.root)\Repair or Verify.cmd"
-}
+  $null = Run "$($pc.root)\Play HD.cmd"
+  # Going back is refused and changes nothing.
+  $null = Setup-Old $pc.root 2 @{} $from
+  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.1.9-beta') 'An older Setup replaced the new version'
+} }
 
 Case 'Update from 0.0.4 in a custom folder: found nearby, or asked about' {
   $pc = New-Pc 'update-custom'
   $near = "$($pc.places)\$game\LOD Chinese"; $null = Setup-Old $near
   $text = Setup @('','N')
   Has $text "Found your Chinese version (0.0.4): $near"
-  Check ((Release $near) -match 'v0\.0\.5') 'Not updated'
+  Check ((Release $near) -match 'v0\.1\.9') 'Not updated'
   $pc = New-Pc 'update-asked'
   $far = "$($pc.base)\D drive\a\b\$game"; $null = Setup-Old $far
   $text = Setup @($far,'N')
   Has $text 'enter its folder'
-  Check ((Release $far) -match 'v0\.0\.5') 'Not updated'
+  Check ((Release $far) -match 'v0\.1\.9') 'Not updated'
   Check (!(Test-Path -LiteralPath $pc.root)) 'A second copy was installed'
   # Entering the folder above it works too.
   $pc = New-Pc 'update-parent'
   $null = Setup-Old "$($pc.base)\D drive\LOD HD Player Chinese"
   $null = Setup @("$($pc.base)\D drive",'N')
-  Check ((Release "$($pc.base)\D drive\LOD HD Player Chinese") -match 'v0\.0\.5') 'Not updated'
+  Check ((Release "$($pc.base)\D drive\LOD HD Player Chinese") -match 'v0\.1\.9') 'Not updated'
 }
 
 Case 'Two installs are listed and one is chosen' {
@@ -219,7 +225,7 @@ Case 'Two installs are listed and one is chosen' {
   $null = Setup-Old $pc.root; $other = "$($pc.places)\other"; $null = Setup-Old $other
   $text = Setup @('2','N')
   Has $text 'Found several'
-  Check ((Release $other) -match 'v0\.0\.5' -and (Release $pc.root) -match 'v0\.0\.4') 'Wrong one updated'
+  Check ((Release $other) -match 'v0\.1\.9' -and (Release $pc.root) -match 'v0\.0\.4') 'Wrong one updated'
 }
 
 Case 'An unfinished 0.0.4 install is set aside and its saves are offered' {
@@ -232,7 +238,7 @@ Case 'An unfinished 0.0.4 install is set aside and its saves are offered' {
   $aside = @(Get-ChildItem -LiteralPath $pc.local -Directory | Where-Object Name -Match 'unfinished setup')
   Check ($aside.Count -eq 1 -and !(Compare-Object $before @(Snapshot $aside[0].FullName))) 'The old folder was not kept as it was'
   Has $text $aside[0].FullName
-  Check ((Release $pc.root) -match 'v0\.0\.5') 'Not installed'
+  Check ((Release $pc.root) -match 'v0\.1\.9') 'Not installed'
   Check ([IO.File]::ReadAllText("$($pc.root)\state\saves\slot\a.dsav") -ceq 'my progress') 'Save not copied'
 }
 
@@ -251,7 +257,7 @@ Case 'Window closed while unpacking, then Setup again' {
   $text = Setup @('','','N')
   Has $text "Found an unfinished install: $root"
   Has $text 'files needed are already installed'
-  Check ((Release $root) -match 'v0\.0\.5') 'Not finished'
+  Check ((Release $root) -match 'v0\.1\.9') 'Not finished'
   Check (@(Get-ChildItem -LiteralPath "$($pc.base)\D drive" -Directory | Where-Object Name -Match 'unfinished setup').Count -eq 0) 'A same-version folder was set aside'
 }
 
@@ -261,7 +267,7 @@ Case 'Discs that fail the final check are explained' {
   foreach ($part in "unpacking didn't finish",'differ from the tested v1.0','.hd-extraction-','Log file: ') { Has $text $part }
   Lacks $text 'ScriptStackTrace'
   $null = Setup @('','','N')
-  Check ((Release $pc.root) -match 'v0\.0\.5') 'Could not retry'
+  Check ((Release $pc.root) -match 'v0\.1\.9') 'Could not retry'
 }
 
 Case 'Folders of other programs and of the normal Player are refused' {
@@ -275,6 +281,33 @@ Case 'Folders of other programs and of the normal Player are refused' {
   Check (!(Compare-Object $before (@(Snapshot $normal) + @(Snapshot $gone) + @(Snapshot $full)))) 'A refused folder changed'
   $text = Setup @() 2 @{} @('-InstallRoot',$normal,'-LocalSupport',"$Scratch\support\good",'-JavaHome',$JavaHome,'-DiscFolder',"$Scratch\discs\one folder")
   Has $text 'belongs to the normal LOD HD Player'
+}
+
+Case 'The normal Player with the same version number is a different program, in both directions' {
+  $pc = New-Pc 'english'; $null = Add-Support; $null = Add-Discs
+  # A real normal 0.1.9 in one of the places Setup looks in. Only its game data is a stand-in.
+  $english = "$($pc.places)\LOD HD Player"
+  Put "$($pc.base)\us\files\version" '5'
+  Copy-Item -LiteralPath "$Scratch\media-english" -Destination "$($pc.old) english" -Recurse
+  $folders = @('-LocalSupport',"$Scratch\support\good",'-JavaHome',$JavaHome,'-RetailFiles',"$($pc.base)\us\files")
+  $null = Run "$($pc.old) english\Setup.cmd" (@('-InstallRoot',$english) + $folders) @('')
+  Check ((Release $english) -ceq 'sc-hd-player-v0.1.9-beta') 'The normal Player was not installed'
+  Put "$english\state\saves\slot\a.dsav" 'english progress'
+  $before = @(Snapshot $english)
+  # Setup doesn't offer it, refuses it when entered, and installs beside it.
+  $text = Setup @($english,'','','N')
+  Has $text 'Where should it be installed?'
+  Has $text 'belongs to the normal LOD HD Player'
+  Lacks $text "Found your Chinese version (0.1.9): $english"
+  Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.1.9-beta') 'Not installed beside the normal Player'
+  Check (!(Compare-Object $before @(Snapshot $english))) 'The normal Player changed'
+  # The normal Setup refuses our folder, installed and uninstalled.
+  foreach ($step in 'installed','uninstalled') {
+    if ($step -eq 'uninstalled') { $null = Run "$($pc.root)\Uninstall.cmd" }
+    $before = @(Snapshot $pc.root)
+    $null = Run "$($pc.old) english\Setup.cmd" (@('-InstallRoot',$pc.root) + $folders) @('') 2
+    Check (!(Compare-Object $before @(Snapshot $pc.root))) "The normal Setup changed our $step folder"
+  }
 }
 
 Case 'Wrong files on the command line are refused, never replaced by a question' {
@@ -361,7 +394,7 @@ Case 'Deleted game data: the update explains it, and Uninstall then Setup recove
   Check ((Release $pc.root) -match 'v0\.0\.4') 'Changed after Q'
   $null = Run "$($pc.root)\Uninstall.cmd"
   $null = Setup @('','','N')
-  Check ((Release $pc.root) -match 'v0\.0\.5') 'Not recovered'
+  Check ((Release $pc.root) -match 'v0\.1\.9') 'Not recovered'
   Check ([IO.File]::ReadAllText("$($pc.root)\state\saves\slot\a.dsav") -ceq 'my progress') 'Save lost'
 }
 
@@ -371,7 +404,12 @@ Case 'Commands without a finished install, and the installed Setup.cmd' {
   $null = Setup @('','','N')
   Has (Run "$($pc.root)\Setup.cmd" @() @() 2) 'Run Setup from the ZIP you downloaded'
   [IO.File]::Delete("$($pc.root)\.hd-control\active.json")
-  Has (Run "$($pc.root)\Play HD.cmd" @() @('') 1) 'This install is incomplete'
+  # Setup may still be working. The player gets the message without PowerShell's own error.
+  foreach ($command in 'Play HD','Uninstall') {
+    $text = Run "$($pc.root)\$command.cmd" @() @('') $(if ($command -eq 'Uninstall') { 2 } else { 1 })
+    Has $text 'This install is incomplete'
+    Lacks $text 'ReadAllText'
+  }
 }
 
 Case 'Shortcut: only our own is kept, replaced or removed' {
@@ -435,10 +473,18 @@ Case 'Thousands of log lines do not slow unpacking down' {
   Check ($clock.Elapsed.TotalSeconds -lt 60) "Took $($clock.Elapsed)"
 }
 
+Case 'The minutes line is written in a way that does not depend on the code page' {
+  # A redirected window has no such line, so its code is run here with a stand-in for Write-Host.
+  $code = [IO.File]::ReadAllText("$Scratch\media-new\Release-Manager.ps1",[Text.Encoding]::UTF8)
+  $body = [regex]::Match($code,'(?ms)^function Show-PlayerMinutes.*?^}').Value
+  Lacks ($body -replace '(?m)^\s*#.*$','') '[Console]::Write('
+  Has $body 'Microsoft.PowerShell.Utility\Write-Host'
+}
+
 Case 'Every known message still exists in the shared code' {
   $texts = [IO.File]::ReadAllText("$(Split-Path $PSScriptRoot)\chinese\player-text.json",[Text.Encoding]::UTF8) | ConvertFrom-Json
   $strings = [Collections.Generic.List[string]]::new()
-  foreach ($file in "$Scratch\media5\Release-Manager.ps1","$(Split-Path $PSScriptRoot)\Launch-HDRelease.ps1","$(Split-Path $PSScriptRoot)\Scenery-Configuration.ps1") {
+  foreach ($file in "$Scratch\media-new\Release-Manager.ps1","$(Split-Path $PSScriptRoot)\Launch-HDRelease.ps1","$(Split-Path $PSScriptRoot)\Scenery-Configuration.ps1") {
     $ast = [Management.Automation.Language.Parser]::ParseFile($file,[ref]$null,[ref]$null)
     foreach ($node in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.StringConstantExpressionAst] -or $n -is [Management.Automation.Language.ExpandableStringExpressionAst] },$true)) {
       if ($node.Value.Length -lt 3000) { $strings.Add($node.Value) }
