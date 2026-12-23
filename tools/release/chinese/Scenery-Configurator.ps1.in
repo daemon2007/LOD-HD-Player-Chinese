@@ -23,8 +23,8 @@ $form.AutoScaleMode = 'Dpi'
 $form.Text = Join-Text 'bgTitle' @() ' / '
 $form.StartPosition = 'CenterScreen'
 $form.ClientSize = [Drawing.Size]::new(800,774)
-# This font has Chinese and Latin letters on every Windows language.
-$form.Font = [Drawing.Font]::new('Microsoft YaHei UI',9)
+# These fonts have Chinese and Latin letters on every Windows language.
+$form.Font = [Drawing.Font]::new($(if ($playerLanguages[0] -ceq 'tw') { 'Microsoft JhengHei UI' } else { 'Microsoft YaHei UI' }),9)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.AutoScroll = $true
@@ -44,7 +44,7 @@ $null = Add-Control Label (Join-Text 'bgFolderHelp') 18 38 768 80
 $folder = Add-Control TextBox '' 18 124 506 28
 $browse = Add-Control Button (Join-Label 'bgBrowse') 532 121 120 32
 $scan = Add-Control Button (Join-Label 'bgScan') 658 121 128 32
-$null = Add-Control Label (Join-Text 'bgChoiceHelp') 18 162 768 42
+$choiceHelp = Add-Control Label (Join-Text 'bgChoiceHelp') 18 162 768 42
 $off = Add-Control Button (Join-Label 'bgOff') 18 206 150 32
 $general = Add-Control Button (Join-Label 'bgGeneral') 176 206 270 32
 $all = Add-Control Button (Join-Label 'bgAll') 454 206 332 32
@@ -54,6 +54,8 @@ for ($i=0; $i -lt 10; $i++) {
   $box.Enabled = $false
   $boxes += $box
 }
+# What to do first. It is in the place of the choices, which appear once a folder has been checked.
+$guide = Add-Control Label (Join-Text 'bgGuide' @() "`r`n`r`n") 18 250 768 296
 $summary = Add-Control Label '' 18 510 768 42
 $status = Add-Control TextBox '' 18 556 768 110
 $status.Multiline=$true
@@ -75,9 +77,16 @@ function Set-Choices([bool]$Enabled) {
   $general.Enabled=$all.Enabled=$Enabled
   foreach ($box in $boxes) { $box.Enabled=$Enabled -and $box.Tag.status -in 'Verified','Experimental' }
 }
+function Show-Choices([bool]$Visible) {
+  $guide.Visible=!$Visible
+  $summary.Visible=$choiceHelp.Visible=$general.Visible=$all.Visible=$Visible
+  foreach ($box in $boxes) { $box.Visible=$Visible }
+  # Backgrounds that are on can be turned off without the pack.
+  $off.Visible=$Visible -or @($saved.modules | Where-Object enabled).Count -gt 0
+}
 function Get-ModuleName($Row) {
-  $zh,$en=Get-PlayerText "bg_$($Row.id)"
-  "$((Get-PlayerText "bgGroup$($Row.group)")[0])：$zh  $en"
+  $chinese,$en=Get-PlayerText "bg_$($Row.id)"
+  "$((Get-PlayerText "bgGroup$($Row.group)")[0])：$chinese  $en"
 }
 Set-Choices $false
 foreach ($box in $boxes) {
@@ -94,6 +103,7 @@ if (Test-Path -LiteralPath $path) {
   }
   $folder.Text = $saved.packRoot
 }
+Show-Choices $false
 function Show-Inventory {
   if (!(Confirm-SceneryRescan $ui.dirty {
     [Windows.Forms.MessageBox]::Show($form,(Join-Text 'bgDiscard'),(Join-Text 'bgDiscardTitle' @() ' '),'YesNo','Question','Button2') -eq 'Yes'
@@ -102,6 +112,7 @@ function Show-Inventory {
     $folder.Text=$ui.root
     $ui.loading=$false
     Set-Choices ([bool]$ui.root)
+    Show-Choices ([bool]$ui.root)
     $save.Enabled=$true
     $status.Text=Join-Text 'bgKept'
     Update-Summary
@@ -111,6 +122,7 @@ function Show-Inventory {
   $ui.dirty=$false
   $ui.root=''
   Set-Choices $false
+  Show-Choices $false
   $summary.Text=''
   foreach ($box in $boxes) { $box.Checked=$false; $box.Enabled=$false; $box.Tag=$null; $box.Text='' }
   $save.Enabled=$false
@@ -120,6 +132,10 @@ function Show-Inventory {
   try {
     $typed=$folder.Text.Trim().Trim([char]34)
     if ($typed -and !(Test-Path -LiteralPath $typed)) { $status.Text=Join-Text 'folderMissing' @($typed); return }
+    # Someone may go one folder too deep.
+    $above=if ($typed) { Split-Path $typed.TrimEnd('\') -Parent }
+    if ($above -and (Split-Path $typed.TrimEnd('\') -Leaf) -in 'mods','Disc1-4K','Discs2-4-4K' -and
+        (Test-Path -LiteralPath (Join-Path $above 'mods') -PathType Container)) { $folder.Text=$above }
     $candidate=Resolve-SceneryPackInput $folder.Text
     $rows = @(Get-SceneryInventory $candidate $State $JavaHome)
     $folder.Text=$candidate
@@ -135,6 +151,7 @@ function Show-Inventory {
       }).Count -eq 1
     }
     Set-Choices $true
+    Show-Choices $true
     Update-Summary
     $status.Text=Join-Text 'bgLegend'
     $save.Enabled=$true
@@ -144,6 +161,7 @@ function Show-Inventory {
 $folder.Add_TextChanged({
   if ($ui.loading) { return }
   Set-Choices $false
+  Show-Choices $false
   $save.Enabled=$false
   $summary.Text=''
   $status.Text=Join-Text 'bgPressScan'

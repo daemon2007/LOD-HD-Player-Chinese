@@ -81,10 +81,22 @@ function Stop-Player([string]$Key, [object[]]$Values = @()) {
 }
 
 function Read-PlayerAnswer([string]$Key) {
+  while ($true) {
+    Show-PlayerGap
+    $answer = Read-Host ((Get-PlayerText $Key) -join "`n")
+    if ($answer -ieq 'Q') { Stop-Player 'cancelled' }
+    if ($answer -ine 'T') { return $answer }
+    Switch-PlayerLanguage
+  }
+}
+
+# T switches between Simplified and Traditional at any question, for this and later starts.
+function Switch-PlayerLanguage {
+  $script:playerLanguages = @($(if ($playerLanguages[0] -ceq 'tw') { 'zh' } else { 'tw' }),'en')
+  $settings = Read-PlayerSettings
+  Save-PlayerSettings $settings.root $settings.shortcut $playerLanguages[0]
   Show-PlayerGap
-  $answer = Read-Host ((Get-PlayerText $Key) -join "`n")
-  if ($answer -ieq 'Q') { Stop-Player 'cancelled' }
-  return $answer
+  Show-Player 'setupTitle'
 }
 
 # For questions without a default. Many empty answers in a row mean nobody is typing.
@@ -210,10 +222,13 @@ function Set-PlayerClicks([bool]$Allowed) {
 
 # ---- Desktop shortcut ----
 
-function Get-ShortcutPath {
+# The shortcut's name depends on the language, so there is one possible path per language. The current one is first.
+function Get-ShortcutPaths {
   # Windows gives the real desktop here, also when it has been moved to OneDrive.
   $desktop = if ($env:LOD_HD_TEST_DESKTOP) { $env:LOD_HD_TEST_DESKTOP } else { [Environment]::GetFolderPath('Desktop') }
-  if ($desktop -and [IO.Directory]::Exists($desktop)) { return (Join-Path $desktop "$((Get-PlayerText 'shortcutName')[0]).lnk") }
+  if (!$desktop -or ![IO.Directory]::Exists($desktop)) { return }
+  $names = $playerTexts.text.shortcutName
+  foreach ($name in @($names.($playerLanguages[0]),$names.zh,$names.tw) | Select-Object -Unique) { Join-Path $desktop "$name.lnk" }
 }
 
 function Test-OwnShortcut([string]$Path, [string]$Root) {
@@ -222,9 +237,10 @@ function Test-OwnShortcut([string]$Path, [string]$Root) {
 
 function Add-PlayerShortcut([string]$Root) {
   if ((Read-PlayerSettings).shortcut -ceq 'no' -or $playerUnattended -or !(Initialize-PlayerNative)) { return }
-  $path = Get-ShortcutPath
-  if (!$path) { return }
-  if ([IO.File]::Exists($path) -and (Test-OwnShortcut $path $Root)) { return }
+  $paths = @(Get-ShortcutPaths)
+  if (!$paths.Count) { return }
+  foreach ($path in $paths) { if ([IO.File]::Exists($path) -and (Test-OwnShortcut $path $Root)) { return } }
+  $path = $paths[0]
   if (Test-Path -LiteralPath $path) { Show-Player 'shortcutTaken'; return }
   Show-PlayerGap
   if ((Read-Host ((Get-PlayerText 'shortcutPrompt') -join "`n")) -ieq 'N') { Save-PlayerSettings $Root 'no'; return }
@@ -238,9 +254,10 @@ function Add-PlayerShortcut([string]$Root) {
 }
 
 function Remove-PlayerShortcut([string]$Root) {
-  $path = Get-ShortcutPath
-  if (!$path -or ![IO.File]::Exists($path) -or !(Initialize-PlayerNative)) { return }
-  try { if (Test-OwnShortcut $path $Root) { [IO.File]::Delete($path) } } catch { Write-PlayerLog $_.Exception.Message }
+  if (!(Initialize-PlayerNative)) { return }
+  foreach ($path in Get-ShortcutPaths) {
+    try { if ([IO.File]::Exists($path) -and (Test-OwnShortcut $path $Root)) { [IO.File]::Delete($path) } } catch { Write-PlayerLog $_.Exception.Message }
+  }
 }
 
 # ---- Remembering the install folder ----
@@ -248,14 +265,14 @@ function Remove-PlayerShortcut([string]$Root) {
 function Read-PlayerSettings {
   try {
     $value = [IO.File]::ReadAllText((Join-Path $playerHome 'install.json'),$utf8) | ConvertFrom-Json
-    return @{ root=[string]$value.root; shortcut=[string]$value.shortcut }
-  } catch { return @{ root=''; shortcut='' } }
+    return @{ root=[string]$value.root; shortcut=[string]$value.shortcut; language=[string]$value.language }
+  } catch { return @{ root=''; shortcut=''; language='' } }
 }
 
-function Save-PlayerSettings([string]$Root, [string]$Shortcut) {
+function Save-PlayerSettings([string]$Root, [string]$Shortcut, [string]$Language = (Read-PlayerSettings).language) {
   try {
     [void][IO.Directory]::CreateDirectory($playerHome)
-    Write-Record (Join-Path $playerHome 'install.json') @{ root=$Root; shortcut=$Shortcut }
+    Write-Record (Join-Path $playerHome 'install.json') @{ root=$Root; shortcut=$Shortcut; language=$Language }
   } catch { Write-PlayerLog "The install folder could not be remembered: $($_.Exception.Message)" }
 }
 
@@ -798,7 +815,7 @@ $sceneryPromptHandler = {
     $form.AutoScaleDimensions = [Drawing.SizeF]::new(96,96)
     $form.AutoScaleMode = 'Dpi'
     $form.Text = (Get-PlayerText 'bgTitle') -join ' / '
-    $form.Font = [Drawing.Font]::new('Microsoft YaHei UI',9.5)
+    $form.Font = [Drawing.Font]::new($(if ($playerLanguages[0] -ceq 'tw') { 'Microsoft JhengHei UI' } else { 'Microsoft YaHei UI' }),9.5)
     $form.ClientSize = [Drawing.Size]::new(660,310)
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
@@ -829,7 +846,7 @@ function Start-Player {
   if ($Action -ne 'Setup') { Set-PlayerClicks $false }
   Open-PlayerLog $Action
   Write-PlayerLog "$releaseId $Action, Windows $([Environment]::OSVersion.Version), PowerShell $($PSVersionTable.PSVersion), code page $([Console]::OutputEncoding.CodePage)"
-  if ($Action -eq 'Setup') { Show-Player 'setupTitle' }
+  if ($Action -eq 'Setup') { Show-Player 'setupTitle'; Show-PlayerLines (Get-PlayerText 'switchLanguage') 'Gray' }
   if ($Action -eq 'Uninstall') { Show-Player 'uninstalling' }
   if ($Action -eq 'Backgrounds') { Show-Player 'openingBackgrounds' }
 }
@@ -875,7 +892,8 @@ function Complete-Player([int]$Code, [string]$Root) {
       Show-Player $(if ($prior) { 'updated' } else { 'installed' }) @() 'Green'
       Add-PlayerShortcut $Root
       Show-PlayerGap
-      Show-Player 'howToPlay' @((Join-Path $Root 'Play HD.cmd'))
+      Show-Player 'howToPlay' @($Root)
+      Show-Player 'otherFiles'
       Show-Player 'backgroundsHint'
       Show-Player 'backgroundsLinks' @($playerTexts.links.backgrounds,$playerTexts.links.backgroundsMirror)
     } elseif ($Action -eq 'Uninstall') {

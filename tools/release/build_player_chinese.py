@@ -129,8 +129,11 @@ def configurator():
     shared = read(TOOL / 'Scenery-Configurator.ps1')
     require(sha(shared.encode('utf-8')) == CONFIGURATOR_SHA, 'Scenery-Configurator.ps1 changed. Compare it with chinese/Scenery-Configurator.ps1.in')
     picker = shared[shared.index('function Select-PackFolder'):shared.index('$folder.Add_TextChanged')]
-    title = json.loads(read(CHINESE / 'player-text.json'))['text']['bgPick']
-    picker = change(picker, (('Choose the extracted 4K pack folder', ' / '.join(title.values()), 2),), 'Folder picker')
+    title = "(Join-Text 'bgPick' @() ' / ')"
+    picker = change(picker, (('Pick(IntPtr parent)', 'Pick(IntPtr parent, string title)', 1),
+                             ('dlg.SetTitle("Choose the extracted 4K pack folder")', 'dlg.SetTitle(title)', 1),
+                             ('::Pick($form.Handle)', f'::Pick($form.Handle,{title})', 1),
+                             ("'Choose the extracted 4K pack folder'", title, 1)), 'Folder picker')
     return BOM + change(read(CHINESE / 'Scenery-Configurator.ps1.in'), (('@PACK_PICKER@\n', picker, 1),), 'HD Backgrounds window').encode('utf-8')
 
 

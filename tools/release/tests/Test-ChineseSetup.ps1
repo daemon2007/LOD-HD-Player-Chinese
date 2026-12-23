@@ -20,6 +20,7 @@ foreach ($extra in @(),@('--old')) {
 # Folder names with spaces and Chinese letters. This file is ASCII, so they are written as code points.
 $game = -join [char[]](0x6E38,0x620F)
 $desk = -join [char[]](0x684C,0x9762)
+$linkNameTw = -join [char[]](0x9F8D,0x9A0E,0x58EB,0x50B3,0x8AAA)
 $linkName = -join [char[]](0x9F99,0x9A91,0x58EB,0x4F20,0x8BF4)
 $script:passed = 0
 $script:failed = @()
@@ -62,7 +63,7 @@ function Start-Command([string]$Program, [string[]]$Arguments, [hashtable]$Envir
   $start.CreateNoWindow = $true
   $start.RedirectStandardInput = $start.RedirectStandardOutput = $start.RedirectStandardError = $true
   $start.StandardOutputEncoding = $start.StandardErrorEncoding = [Text.Encoding]::UTF8
-  $values = @{ LOCALAPPDATA=$pc.local; LOD_HD_TEST_PLACES=$pc.places; LOD_HD_TEST_DESKTOP=$pc.desktop; LOD_HD_TEST_BROWSER=$pc.browser; JAVA_HOME=$JavaHome; USERPROFILE=$pc.base; TEMP="$Scratch\temp"; TMP="$Scratch\temp" }
+  $values = @{ LOCALAPPDATA=$pc.local; LOD_HD_TEST_PLACES=$pc.places; LOD_HD_TEST_DESKTOP=$pc.desktop; LOD_HD_TEST_BROWSER=$pc.browser; LOD_HD_LANGUAGE='zh-CN'; JAVA_HOME=$JavaHome; USERPROFILE=$pc.base; TEMP="$Scratch\temp"; TMP="$Scratch\temp" }
   foreach ($key in $Environment.Keys) { $values[$key] = $Environment[$key] }
   foreach ($key in $values.Keys) { $start.EnvironmentVariables[$key] = $values[$key] }
   return [Diagnostics.Process]::Start($start)
@@ -105,7 +106,7 @@ Case 'First install: everything is found and Enter is enough' {
   $text = Setup @('','','')
   Check ((Release $pc.root) -ceq 'sc-hd-player-chinese-v0.0.5-beta') 'Not installed'
   Check ((Native $pc.root) -ceq "$($pc.root) Retail Data\files") 'Wrong data folder'
-  foreach ($part in $support,$discs,$JavaHome,$pc.root,'Finished!','Play HD.cmd') { Has $text $part }
+  foreach ($part in $support,$discs,$JavaHome,$pc.root,'Finished!','double-click Play HD') { Has $text $part }
   foreach ($part in 'Assembler','Preparing the runtime','Fresh retail','SCUS','NTSC') { Lacks $text $part }
   Check (Test-Path -LiteralPath $pc.link) 'No shortcut on the moved desktop'
   $log = Last-Log
@@ -285,9 +286,9 @@ Case 'Playing: short messages, clean log, and clear endings' {
   $text = Run $play @() @() 2 @{ LODTEST_GAME='crash' }
   Has $text 'stopped unexpectedly'
   $text = Run $play @() @() 2 @{ LODTEST_GAME='damaged' }
-  Has $text "delete the folder below, then run Setup.cmd from the ZIP: $($pc.root) Retail Data"
+  Has $text "delete the folder below, then run Setup from the ZIP: $($pc.root) Retail Data"
   [IO.File]::WriteAllText("$($pc.root)\runtime\lib\fixture.jar",'changed')
-  Has (Run $play @() @() 2) 'Run Setup.cmd from the ZIP again to repair it'
+  Has (Run $play @() @() 2) 'Run Setup from the ZIP again to repair it'
   # Setup never overwrites a changed file. It says which one to move.
   Has (Setup @('') 2) "$($pc.root)\runtime\lib\fixture.jar"
   [IO.File]::Delete("$($pc.root)\runtime\lib\fixture.jar")
@@ -300,7 +301,7 @@ Case 'Deleted game data: the update explains it, and Uninstall then Setup recove
   Put "$($pc.root)\state\saves\slot\a.dsav" 'my progress'
   Remove-Item -LiteralPath "$($pc.root) Retail Data" -Recurse
   $text = Setup @('','Q') 2
-  Has $text 'If you deleted it: enter Q, run Uninstall.cmd'
+  Has $text 'If you deleted it: enter Q, run Uninstall in'
   Check ((Release $pc.root) -match 'v0\.0\.4') 'Changed after Q'
   $null = Run "$($pc.root)\Uninstall.cmd"
   $null = Setup @('','','N')
@@ -312,7 +313,7 @@ Case 'Commands without a finished install, and the installed Setup.cmd' {
   $pc = New-Pc 'early'; $null = Add-Support; $null = Add-Discs
   Has (Run "$($pc.media)\Play HD.cmd" @() @() 2) "isn't installed yet"
   $null = Setup @('','','N')
-  Has (Run "$($pc.root)\Setup.cmd" @() @() 2) 'Run Setup.cmd from the ZIP you downloaded'
+  Has (Run "$($pc.root)\Setup.cmd" @() @() 2) 'Run Setup from the ZIP you downloaded'
   [IO.File]::Delete("$($pc.root)\.hd-control\active.json")
   Has (Run "$($pc.root)\Play HD.cmd" @() @('') 1) 'This install is incomplete'
 }
@@ -333,6 +334,32 @@ Case 'Shortcut: only our own is kept, replaced or removed' {
   Check ((Get-FileHash -LiteralPath $pc.link).Hash -ceq $first) 'Our shortcut was written again'
   $null = Run "$($pc.root)\Uninstall.cmd"
   Check (!(Test-Path -LiteralPath $pc.link)) 'Uninstall kept our shortcut'
+}
+
+Case 'Traditional Chinese: from Windows, from the setting, and with T' {
+  $pc = New-Pc 'traditional'; $null = Add-Support; $null = Add-Discs
+  $simplified = -join [char[]](0x6587,0x4EF6,0x5939); $traditional = -join [char[]](0x8CC7,0x6599,0x593E)
+  $tw = $pc.link.Replace($linkName,$linkNameTw)
+  $text = Setup @('','','') 0 @{ LOD_HD_LANGUAGE='zh-TW' }
+  Has $text $traditional; Has $text 'Finished!'
+  # The only Simplified line is the one that says how to switch.
+  Check (@($text -split "`n" | Where-Object { $_.Contains([string][char]0x952E) }).Count -eq 1) 'Simplified text in the Traditional Setup'
+  Check ((Test-Path -LiteralPath $tw) -and !(Test-Path -LiteralPath $pc.link)) 'Wrong shortcut name'
+  # The shortcut is found under its other name too: no second one is offered, and Uninstall removes it.
+  $text = Setup @('')
+  Has $text $simplified; Lacks $text 'Put a shortcut'
+  $null = Run "$($pc.root)\Uninstall.cmd"
+  Check (!(Test-Path -LiteralPath $tw)) 'Uninstall kept our shortcut'
+
+  $pc = New-Pc 'switch'; $null = Add-Support; $null = Add-Discs
+  $text = Setup @('T','t','T','','','N') 0 @{ LOD_HD_LANGUAGE='' }
+  Has $text $traditional; Has $text 'Finished!'
+  # Every command remembers the choice. An odd number of switches from an English Windows gives Traditional.
+  $text = Run "$($pc.root)\Repair or Verify.cmd" @() @() 0 @{ LOD_HD_LANGUAGE='' }
+  Has $text (-join [char[]](0x6AA2,0x67E5,0x5B8C,0x6210))
+  . "$(Split-Path $PSScriptRoot)\chinese\Player-Text.ps1"
+  foreach ($name in 'zh-TW','zh-HK','zh-MO','zh-Hant','zh-Hant-TW','zh-CHT','tw') { Check ((ConvertTo-PlayerLanguage $name) -ceq 'tw') "Not Traditional: $name" }
+  foreach ($name in 'zh-CN','zh-SG','zh-Hans','zh-Hans-HK','en-US','ja-JP','zh','') { Check ((ConvertTo-PlayerLanguage $name) -ceq 'zh') "Not Simplified: $name" }
 }
 
 Case 'Setup while the game runs changes nothing' {
@@ -372,11 +399,17 @@ Case 'Every known message still exists in the shared code' {
   })
   Check (!$stale.Count) "No longer in the code: $($stale -join ' | ')"
   foreach ($entry in $texts.messages) {
+    if (!$entry.key) {
+      Check ([bool]$entry.zh -and [bool]$entry.tw) "Missing Chinese text: $($entry.when)"
+      foreach ($number in 0..9) { Check ($entry.zh.Contains("{$number}") -eq $entry.tw.Contains("{$number}")) "Different values: $($entry.when)" }
+    }
     if ($entry.key) { Check ([bool]$texts.text.($entry.key) -and !$texts.text.($entry.key).zh.Contains('{')) "Unusable text: $($entry.key)" }
   }
   foreach ($name in $texts.text.PSObject.Properties.Name) {
     $entry = $texts.text.$name
-    Check ([bool]$entry.zh) "No Chinese text: $name"
+    Check ([bool]$entry.zh -and [bool]$entry.tw) "Missing Chinese text: $name"
+    foreach ($number in 0..2) { Check ($entry.zh.Contains("{$number}") -eq $entry.tw.Contains("{$number}")) "Different values in $name" }
+    Check (($entry.zh + $entry.en) -notmatch '\.cmd') "Players don't see .cmd: $name"
     foreach ($number in 0..2) { if ($entry.en) { Check ($entry.zh.Contains("{$number}") -eq $entry.en.Contains("{$number}") -or $name -eq 'bgConsent') "Different values in $name" } }
   }
 }

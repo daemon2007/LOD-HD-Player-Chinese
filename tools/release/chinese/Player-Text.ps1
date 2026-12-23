@@ -1,7 +1,24 @@
 #requires -Version 5.1
 # Reads player-text.json, the one place for everything the Chinese-disc build shows to players.
-# To add a language, add its texts there and its name here.
-$playerLanguages = 'zh','en'
+# Each text is shown in Chinese and English: 'zh' is Simplified and 'tw' is Traditional.
+$playerLanguageFile = Join-Path $env:LOCALAPPDATA 'LOD HD Player Chinese Setup\install.json'
+
+# Traditional for Taiwan, Hong Kong and Macau, Simplified for everything else.
+function ConvertTo-PlayerLanguage([string]$Name) {
+  if ($Name -match '^(tw$|zh-(TW|HK|MO|Hant|CHT)\b)') { 'tw' } else { 'zh' }
+}
+
+# LOD_HD_LANGUAGE comes first, then what the player chose in Setup, then the display language of Windows.
+# PowerShell's own UI culture isn't used: it turns into English when the console's code page doesn't fit.
+function Get-PlayerLanguage {
+  $name = $env:LOD_HD_LANGUAGE
+  if (!$name) { try { $name = ([IO.File]::ReadAllText($playerLanguageFile) | ConvertFrom-Json).language } catch { } }
+  if (!$name) { try { $name = @((Get-ItemProperty 'HKCU:\Control Panel\Desktop' -ErrorAction Stop).PreferredUILanguages)[0] } catch { } }
+  if (!$name) { $name = [Globalization.CultureInfo]::InstalledUICulture.Name }
+  ConvertTo-PlayerLanguage $name
+}
+
+$playerLanguages = @((Get-PlayerLanguage),'en')
 $playerTextPath = Join-Path $PSScriptRoot 'player-text.json'
 if (!$playerTexts) { $playerTexts = [IO.File]::ReadAllText($playerTextPath,[Text.Encoding]::UTF8) | ConvertFrom-Json }
 
