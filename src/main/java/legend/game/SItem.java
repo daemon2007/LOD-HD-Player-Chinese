@@ -1746,15 +1746,17 @@ public final class SItem {
 
         if(messageBox.type_15 == MessageBoxType.CONFIRMATION) {
           //LAB_8010ef10
+          // Chinese characters fill the whole line, so their highlight is a pixel taller on both sides
+          final int highlightMargin = Font.LINE_HEIGHT - Font.CHAR_HEIGHT;
           if(messageBox.highlightRenderable_04 == null) {
             messageBox.highlightRenderable_04 = new Highlight();
             final int horizontalSpacing = 12;
-            messageBox.highlightRenderable_04.setSize(Math.max(DEFAULT_FONT.textWidth(messageBox.yes.get()), DEFAULT_FONT.textWidth(messageBox.no.get())) + horizontalSpacing, DEFAULT_FONT.textHeight(messageBox.yes.get()));
+            messageBox.highlightRenderable_04.setSize(Math.max(DEFAULT_FONT.textWidth(messageBox.yes.get()), DEFAULT_FONT.textWidth(messageBox.no.get())) + horizontalSpacing, DEFAULT_FONT.textHeight(messageBox.yes.get()) + highlightMargin * 2);
             messageBox.highlightRenderable_04.setPos(messageBox.x_1c + 60 - messageBox.highlightRenderable_04.getWidth() / 2, messageBox.menuIndex_18 * messageBox.highlightRenderable_04.getHeight() + y + 5);
             messageBox.highlightRenderable_04.setZ(31);
           }
 
-          messageBox.highlightRenderable_04.render(messageBox.highlightRenderable_04.getX(), messageBox.highlightRenderable_04.getY() + 2);
+          messageBox.highlightRenderable_04.render(messageBox.highlightRenderable_04.getX(), messageBox.highlightRenderable_04.getY() + 2 - highlightMargin);
 
           //LAB_8010ef64
           textZ_800bdf00 = 30;
