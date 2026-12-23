@@ -23,7 +23,11 @@ Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD
 2. 双击 `Setup`。/ Double-click `Setup`.
 3. 选择安装位置：直接按回车使用默认位置，或者输入别的文件夹，例如 `D:\Games`。/ Choose where to install: press Enter for the default folder, or enter another one, for example `D:\Games`.
 4. 安装程序会在下载文件夹、桌面、文档、它自己旁边，以及各硬盘上名字和游戏有关的文件夹里，查找 Severed Chains 3.0.0、Java 25 和四张光盘镜像。找不到时会请你输入文件夹。/ Setup looks for Severed Chains 3.0.0, Java 25 and the four disc images in Downloads, Desktop, Documents, beside itself, and in folders on your drives with game-related names. If something isn't found, it asks for the folder.
-5. 检查显示的内容，按回车开始。解包需要几分钟，请不要关闭窗口。/ Check what it shows and press Enter. Unpacking takes a few minutes. Don't close the window.
+5. 检查显示的内容，按回车开始。解包大约需要 5 到 15 分钟，请不要关闭窗口。/ Check what it shows and press Enter. Unpacking takes about 5 to 15 minutes. Don't close the window.
+
+**Windows 的警告：**这些文件没有数字签名，所以 Windows 可能会显示“Windows 已保护你的电脑”。请点“更多信息”，再点“仍要运行”。如果显示的是“无法验证发布者”，请点“运行”。只有从本项目的发布页面下载的文件才这样做。不需要关闭 Windows 的任何保护功能。/ **Windows warnings:** the files are unsigned, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. If it says the publisher could not be verified, click **Run**. Only do this for a download from this project's own release page. You don't need to turn off any Windows protection.
+
+**安装后请保留 Severed Chains 3.0.0 和 Java 25 的文件夹。**游戏要用这个 Java，卸载后重新安装时两个都需要。/ **Keep the Severed Chains 3.0.0 and Java 25 folders after installing.** The game uses that Java, and you need both if you uninstall and install again.
 
 输入 `Q` 可以取消。安装程序不会自己下载任何东西。/ Enter `Q` to cancel. Setup never downloads anything by itself.
 
@@ -41,7 +45,7 @@ Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD
 2. 把新的压缩包全部解压到一个新文件夹，双击里面的 `Setup`。/ Extract the whole new ZIP to a new folder and double-click `Setup` in it.
 3. 如果显示的是你的安装位置，按回车。如果没有找到，请输入你当初的安装文件夹（里面有 `Play HD`）；直接按回车会另外安装一份。/ If it shows your install folder, press Enter. If it didn't find it, enter that folder (the one with `Play HD`). Pressing Enter there would install a second copy.
 
-如果已经卸载了旧版，也是同样的步骤。以前解包好的游戏数据还在时会直接使用。/ If you have already uninstalled the older build, the steps are the same. Game data you unpacked earlier is used if it's still there.
+如果已经卸载了旧版，也是同样的步骤，但是还需要 Severed Chains 3.0.0 和 Java 25 的文件夹。以前解包好的游戏数据还在时会直接使用。/ If you have already uninstalled the older build, the steps are the same, but Setup also needs the Severed Chains 3.0.0 and Java 25 folders again. Game data you unpacked earlier is used if it's still there.
 
 ## 开始游戏 / Play
 
@@ -63,9 +67,11 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 2. 点“浏览”，选择整个背景包文件夹，也就是里面能看到 `mods` 的那个。不要再进入子文件夹。/ Choose Browse and select the whole pack folder, the one where you can see `mods`. Don't go into a subfolder.
 3. 检查完以后勾选需要的背景，点“保存”，然后打开 `Play HD`。/ After the check, tick the backgrounds you want, save, and open `Play HD`.
 
-## 修复 / Fixing a damaged install
+## 修复 / Fixing problems
 
-如果提示游戏数据缺失或损坏：运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ If it says game data is missing or damaged: run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
+**安装时解包失败：**请先再运行一次 `Setup`，它会重新解包。这不一定是光盘的问题；如果第二次还是失败，再检查光盘镜像。没解包完的文件夹可以删除：安装程序会显示它的位置，它和安装文件夹在同一个地方，名字以 `.hd-extraction-` 开头。请在 `Setup` 没有运行时删除，不要删除名字以 `Retail Data` 结尾的文件夹，那是解包好的游戏数据。/ **Unpacking failed during Setup:** run `Setup` again first. It starts the unpacking over. Your discs may be fine; check the disc images only if it fails a second time. You can delete the unfinished folder: Setup shows where it is, next to the install folder, and its name starts with `.hd-extraction-`. Delete it while `Setup` isn't running. Don't delete the folder ending in `Retail Data`, which is your finished game data.
+
+**提示游戏数据缺失或损坏：**运行安装位置里的 `Uninstall`（存档会保留），删除提示里显示的文件夹（名字以 `Retail Data` 结尾），然后再运行压缩包里的 `Setup`（需要光盘镜像）。/ **It says game data is missing or damaged:** run `Uninstall` in the install folder (your saves are kept), delete the folder it names (it ends in `Retail Data`), then run `Setup` from the ZIP again (it needs the disc images).
 
 出错时窗口会显示记录文件的位置。反馈问题时请附上这个文件。里面没有 Discord 信息，但可能有你的文件夹名，公开之前请先看一下。/ When something fails, the window shows where the log file is. Attach that file when you report the problem. It has no Discord details, but it can contain your folder names, so look through it before you post it in public.
 
