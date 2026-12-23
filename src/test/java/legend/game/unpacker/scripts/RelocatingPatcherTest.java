@@ -44,9 +44,50 @@ class RelocatingPatcherTest {
 
   @Test
   void onlySeparateBlocksGoAtTheEnd() throws IOException {
-    final String block = "@@ -9,1 +9,3 @@\n data 0x5\n+NEW_BLOCK:\n+return";
+    final String block = "@@ -9,3 +9,5 @@\n data 0x5\n data 0x6\n data 0x7\n+NEW_BLOCK:\n+return";
     assertEquals(List.of("yield", "data 0x9", "NEW_BLOCK:", "return"), apply("yield\ndata 0x9", block));
     refuses("data 0x9\nyield", block);
-    refuses("yield\ndata 0x9", "@@ -9,1 +9,2 @@\n data 0x5\n+data 0x6");
+    refuses("yield\ndata 0x9", "@@ -9,3 +9,4 @@\n data 0x5\n data 0x6\n data 0x7\n+data 0x8");
+  }
+
+  @Test
+  void refusesToMoveAnUnprovenBlockToTheEnd() {
+    // Too little before the change to know that nothing follows it
+    refuses("yield\ndata 0x9", "@@ -9,1 +9,3 @@\n data 0x5\n+NEW_BLOCK:\n+return");
+    refuses("yield\ndata 0x9", "@@ -9,0 +9,2 @@\n+NEW_BLOCK:\n+return");
+    // The patch says there are more lines than it shows
+    refuses("yield\ndata 0x9", "@@ -9,4 +9,6 @@\n data 0x5\n data 0x6\n data 0x7\n+NEW_BLOCK:\n+return");
+  }
+
+  @Test
+  void refusesABlockThatBelongsInTheMiddle() throws IOException {
+    final String block = "@@ -1,3 +1,5 @@\n mov 0x1, stor[1]\n yield\n return\n+NEW_BLOCK:\n+return";
+    refuses("mov 0x1, stor[1]\nyield\nreturn\nLABEL_1:\nreturn", block);
+    // It's in the middle too, but it also fits at the end
+    assertEquals(List.of("mov 0x1, stor[1]", "yield", "return", "mov 0x1, stor[1]", "yield", "return", "NEW_BLOCK:", "return"),
+        apply("mov 0x1, stor[1]\nyield\nreturn\nmov 0x1, stor[1]\nyield\nreturn", block));
+  }
+
+  @Test
+  void refusesAnAddedLabelThatAlreadyExists() throws IOException {
+    final String patch = "@@ -1,2 +1,4 @@\n mov 0x1, stor[1]\n+LABEL_5:\n+yield\n return";
+    assertEquals(List.of("mov 0x1, stor[1]", "LABEL_5:", "yield", "return"), apply("mov 0x1, stor[1]\nreturn", patch));
+    refuses("mov 0x1, stor[1]\nreturn\nLABEL_5:\nrewind", patch);
+    refuses("LABEL_5:\ndata 0x9", "@@ -9,3 +9,5 @@\n data 0x5\n data 0x6\n data 0x7\n+LABEL_5:\n+return");
+  }
+
+  @Test
+  void anExistingLabelCanBeMoved() throws IOException {
+    final String patch = "@@ -1,3 +1,3 @@\n-LABEL_3:\n mov 0x1, stor[1]\n+LABEL_3:\n return";
+    assertEquals(List.of("mov 0x1, stor[1]", "LABEL_7:", "return"), apply("LABEL_7:\nmov 0x1, stor[1]\nreturn", patch));
+    refuses("LABEL_7:\nmov 0x1, stor[1]\nreturn", "@@ -1,3 +1,4 @@\n LABEL_3:\n mov 0x1, stor[1]\n+LABEL_3:\n return");
+  }
+
+  @Test
+  void refusesUnpairedLabelsInABlockAtTheEnd() throws IOException {
+    // The block goes on the line that the patch names, which doesn't mean that LABEL_2 is the same
+    refuses("LABEL_2:\ndata 0x9", "@@ -3,3 +3,5 @@\n data 0x5\n data 0x6\n data 0x7\n+NEW_BLOCK:\n+jmp inl[:LABEL_2]");
+    assertEquals(List.of("LABEL_2:", "data 0x9", "LABEL_8:", "jmp inl[:LABEL_8]"),
+        apply("LABEL_2:\ndata 0x9", "@@ -3,3 +3,5 @@\n data 0x5\n data 0x6\n data 0x7\n+LABEL_8:\n+jmp inl[:LABEL_8]"));
   }
 }

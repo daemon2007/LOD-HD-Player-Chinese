@@ -4,6 +4,7 @@ import legend.game.types.LodString;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,17 +12,19 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * Applies a unified diff written for a US script to the Chinese version of that script, where the same code can be on different lines
  * and have differently-numbered labels. Every line still has to match once labels are paired up, and there has to be exactly one way to
  * place all of the patch's sections in order. Text and textbox sizes may differ in lines that are only there to find the place. New
- * blocks at the end of a script are the exception: they go at the end whatever comes before them, if nothing can run into them.
+ * blocks at the end of a script are the exception: they go at the end even if what comes before them is different, as long as the
+ * patch shows that they belong there, what comes before them isn't somewhere else in the script, and nothing can run into them.
  */
 final class RelocatingPatcher {
   private RelocatingPatcher() { }
 
-  private static final Pattern HUNK = Pattern.compile("^@@ -(\\d+)(?:,\\d+)? \\+\\d+(?:,\\d+)? @@.*");
+  private static final Pattern HUNK = Pattern.compile("^@@ -(\\d+)(?:,(\\d+))? \\+\\d+(?:,(\\d+))? @@.*");
   private static final Pattern LABEL = Pattern.compile("\\b(?:LABEL|JMP|PTR|ENTRYPOINT|INLINE)_\\w+");
 
   /** Text that a patch only uses to find its place. The Chinese text is kept. */
@@ -31,11 +34,16 @@ final class RelocatingPatcher {
   /** Nothing after these lines runs unless something jumps to it */
   private static final Pattern STOPS = Pattern.compile("^(?:data|rel|jmp) .*|^(?:return|consume|rewind|deallocate)$");
 
-  private record Hunk(int line, List<String> lines) {
-    /** Diffs show what follows a change, unless nothing does */
+  /** Diffs show this many unchanged lines before and after a change, unless the script starts or ends there */
+  private static final int CONTEXT = 3;
+
+  /** The counts are how many lines the patch says this section has without and with the change */
+  private record Hunk(int line, int oldCount, int newCount, List<String> lines) {
+    /** Diffs show what follows a change, unless nothing does. This one has to be complete and show enough before the change to tell. */
     boolean addsToEnd() {
       final int firstAdded = this.lines.stream().map(line -> line.charAt(0)).toList().indexOf('+');
-      return firstAdded > 0 && this.lines.stream().limit(firstAdded).allMatch(line -> line.startsWith(" ")) && this.lines.stream().skip(firstAdded).allMatch(line -> line.startsWith("+"));
+      return firstAdded >= CONTEXT && firstAdded == this.oldCount && this.lines.size() == this.newCount
+        && this.lines.stream().limit(firstAdded).allMatch(line -> line.startsWith(" ")) && this.lines.stream().skip(firstAdded).allMatch(line -> line.startsWith("+"));
     }
 
     List<String> before() {
@@ -58,7 +66,8 @@ final class RelocatingPatcher {
     final List<Hunk> hunks = parse(patch);
     final List<Placement> placements = new ArrayList<>();
     final int[] furthest = {0};
-    place(source, hunks, new int[hunks.size()], 0, 0, new HashMap<>(), placements, furthest);
+    final boolean addsToEnd = hunks.getLast().addsToEnd();
+    place(source, hunks, addsToEnd, new int[hunks.size()], 0, 0, new HashMap<>(), placements, furthest);
 
     if(placements.isEmpty()) {
       throw new IOException("section " + (furthest[0] + 1) + " doesn't fit");
@@ -86,24 +95,39 @@ final class RelocatingPatcher {
     for(int i = 0; i < positions.length; i++) {
       out.addAll(source.subList(copied, positions[i]));
       copied = positions[i];
+      final boolean atEnd = addsToEnd && i == positions.length - 1;
+      // What comes before a block at the end wasn't compared, so its labels can't be assumed to be the same
+      final boolean moved = relabelled || atEnd || positions[i] != hunks.get(i).line - 1;
 
       for(final String line : hunks.get(i).lines) {
         switch(line.charAt(0)) {
-          case ' ' -> out.add(source.get(copied++));
+          case ' ' -> {
+            if(!atEnd) {
+              out.add(source.get(copied++));
+            }
+          }
           case '-' -> copied++;
-          default -> out.add(line.startsWith("+data str[") ? convertText(line.substring(1)) : relabel(line.substring(1), labels, added, relabelled || positions[i] != hunks.get(i).line - 1));
+          default -> out.add(line.startsWith("+data str[") ? convertText(line.substring(1)) : relabel(line.substring(1), labels, added, moved));
         }
       }
     }
 
     out.addAll(source.subList(copied, source.size()));
+
+    for(final String label : added) {
+      final String paired = labels.get(label);
+      if(paired == null ? source.contains(label + ':') : Collections.frequency(out, paired + ':') > 1) {
+        throw new IOException("label " + label + " already exists");
+      }
+    }
+
     return out;
   }
 
   private record Placement(int[] positions, Map<String, String> labels) { }
 
   /** Finds the ways to place every section in order, stopping at two */
-  private static void place(final List<String> source, final List<Hunk> hunks, final int[] positions, final int index, final int from, final Map<String, String> labels, final List<Placement> placements, final int[] furthest) {
+  private static void place(final List<String> source, final List<Hunk> hunks, final boolean addsToEnd, final int[] positions, final int index, final int from, final Map<String, String> labels, final List<Placement> placements, final int[] furthest) {
     if(index == positions.length) {
       placements.add(new Placement(positions.clone(), labels));
       return;
@@ -112,13 +136,18 @@ final class RelocatingPatcher {
     furthest[0] = Math.max(furthest[0], index);
     final List<String> before = hunks.get(index).before();
 
-    if(before.isEmpty()) {
-      if(!canAddToEnd(source, hunks.get(index))) {
-        return;
+    // The end of the script is easy to find, and it's usually text, so what comes before doesn't need to match
+    if(addsToEnd && index == positions.length - 1) {
+      if(canAddToEnd(source, hunks.get(index), labels)) {
+        positions[index] = source.size();
+        placements.add(new Placement(positions.clone(), labels));
       }
 
-      positions[index] = source.size();
-      place(source, hunks, positions, index + 1, source.size(), labels, placements, furthest);
+      return;
+    }
+
+    // Nothing to find it by
+    if(before.isEmpty()) {
       return;
     }
 
@@ -127,15 +156,22 @@ final class RelocatingPatcher {
 
       if(candidate != null) {
         positions[index] = position;
-        place(source, hunks, positions, index + 1, position + before.size(), candidate, placements, furthest);
+        place(source, hunks, addsToEnd, positions, index + 1, position + before.size(), candidate, placements, furthest);
       }
     }
   }
 
-  /** The new lines have to be their own block, and the script mustn't be able to run into them */
-  private static boolean canAddToEnd(final List<String> source, final Hunk hunk) {
-    final String first = hunk.lines.stream().map(line -> line.substring(1)).filter(line -> !line.isBlank()).findFirst().orElse("");
-    return (first.endsWith(":") || first.startsWith("#include ")) && !source.isEmpty() && STOPS.matcher(source.getLast()).matches();
+  /** The new lines have to be their own block, the script mustn't be able to run into them, and they mustn't belong somewhere else */
+  private static boolean canAddToEnd(final List<String> source, final Hunk hunk, final Map<String, String> labels) {
+    final String first = hunk.lines.stream().filter(line -> line.startsWith("+")).map(line -> line.substring(1)).filter(line -> !line.isBlank()).findFirst().orElse("");
+
+    if(!first.endsWith(":") && !first.startsWith("#include ") || source.isEmpty() || !STOPS.matcher(source.getLast()).matches()) {
+      return false;
+    }
+
+    final List<String> before = hunk.before();
+    final int end = source.size() - before.size();
+    return match(source, end, before, labels) != null || IntStream.range(0, end).allMatch(position -> match(source, position, before, labels) == null);
   }
 
   private static List<Hunk> parse(final List<String> patch) throws IOException {
@@ -145,16 +181,11 @@ final class RelocatingPatcher {
       final Matcher matcher = HUNK.matcher(line);
 
       if(matcher.matches()) {
-        hunks.add(new Hunk(Integer.parseInt(matcher.group(1)), new ArrayList<>()));
+        hunks.add(new Hunk(Integer.parseInt(matcher.group(1)), count(matcher.group(2)), count(matcher.group(3)), new ArrayList<>()));
       } else if(!hunks.isEmpty() && !line.startsWith("\\") && !line.startsWith("#") && !line.startsWith(" #") && !line.startsWith("-#")) {
         // Some editors strip the space from empty context lines
         hunks.getLast().lines.add(line.isEmpty() ? " " : line);
       }
-    }
-
-    if(!hunks.isEmpty() && hunks.getLast().addsToEnd()) {
-      // The end of the script is easy to find, and it's usually text, so what comes before doesn't need to match
-      hunks.getLast().lines.removeIf(line -> !line.startsWith("+"));
     }
 
     if(hunks.isEmpty()) {
@@ -164,9 +195,13 @@ final class RelocatingPatcher {
     return hunks;
   }
 
+  private static int count(final String count) {
+    return count == null ? 1 : Integer.parseInt(count);
+  }
+
   /** @return the US to Chinese label pairs that make the lines equal, or null if they can't be */
   private static Map<String, String> match(final List<String> source, final int position, final List<String> before, final Map<String, String> known) {
-    if(position + before.size() > source.size()) {
+    if(position < 0 || position + before.size() > source.size()) {
       return null;
     }
 
