@@ -77,7 +77,7 @@
     "updated": { "zh": "更新完成！存档已保留。", "tw": "更新完成！存檔已保留。", "en": "Finished! The game is updated and your saves were kept." },
     "howToPlay": { "zh": "开始游戏：打开这个文件夹，双击 Play HD：{0}", "tw": "開始遊戲：開啟這個資料夾，按兩下 Play HD：{0}", "en": "To play, open this folder and double-click Play HD: {0}" },
     "otherFiles": { "zh": "   Play HD：开始游戏（高清人物）\n   Play Native：开始游戏（原版人物）\n   HD Backgrounds：设置 4K 背景\n   Repair or Verify：检查文件\n   Uninstall：卸载，保留存档", "tw": "   Play HD：開始遊戲（高畫質人物）\n   Play Native：開始遊戲（原版人物）\n   HD Backgrounds：設定 4K 背景\n   Repair or Verify：檢查檔案\n   Uninstall：解除安裝，保留存檔", "en": "   Play HD: play with HD characters. Play Native: original characters. HD Backgrounds: set up 4K backgrounds.\n   Repair or Verify: check the files. Uninstall: remove the game and keep your saves." },
-    "backgroundsHint": { "zh": "qmqz 的 4K 背景（可选）需要另外下载：", "tw": "qmqz 的 4K 背景（可選）需要另外下載：", "en": "qmqz's 4K backgrounds (optional) are a separate download:" },
+    "backgroundsHint": { "zh": "qmqz 的 4K 背景（可选）需要另外下载：", "tw": "qmqz 的 4K 背景（選用）需要另外下載：", "en": "qmqz's 4K backgrounds (optional) are a separate download:" },
     "backgroundsLinks": { "zh": "   Google Drive: {0}\n   OneDrive: {1}", "tw": "   Google Drive: {0}\n   OneDrive: {1}", "en": "" },
 
     "starting": { "zh": "正在检查游戏文件，游戏很快就会打开……", "tw": "正在檢查遊戲檔案，遊戲很快就會開啟……", "en": "Checking the game files. The game will open shortly..." },
