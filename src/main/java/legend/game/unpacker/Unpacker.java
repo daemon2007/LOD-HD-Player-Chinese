@@ -681,7 +681,7 @@ public final class Unpacker {
     return node.data.size() >= 8 && node.data.readInt(0x0) == 0x46464544;
   }
 
-  private static void undeff(final PathNode node, final Transformations transformations, final Set<String> flags) {
+  static void undeff(final PathNode node, final Transformations transformations, final Set<String> flags) {
     final DeffArchive archive = new DeffArchive(node.data);
 
     if(archive.getCount() == 0) {
@@ -690,7 +690,7 @@ public final class Unpacker {
 
     int i = 0;
     for(final FileData entry : archive) {
-      transformations.addChild(node, Integer.toString(i), entry).flags.add("DEFF");
+      transformations.addChild(node, Integer.toString(i), entry, Set.of("DEFF"));
       i++;
     }
   }
