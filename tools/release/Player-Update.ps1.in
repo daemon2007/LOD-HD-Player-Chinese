@@ -180,6 +180,24 @@ function Read-VerifiedBootstrap([string]$ArchivePath, $Manifest, [string]$Target
 }
 
 $installedUpdate = $null
+# Never use a writable local record as authority to install code. Fetch the
+# accepted tag again from a pinned server and compare its complete identity.
+function Save-AcceptedUpdate([string]$Control, [byte[]]$Bytes) {
+  $path = Get-Member $Control 'downloads/accepted.json'
+  [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+  Write-Atomic $path $Bytes
+}
+
+function Get-AcceptedUpdate([string]$Control, [string]$Installed) {
+  if (!$mirrorBase) { return }
+  $path = Get-Member $Control 'downloads/accepted.json'
+  if (![IO.File]::Exists($path)) { return }
+  if ((Get-FileLength $path) -gt 64KB) { throw 'Invalid saved update.' }
+  $saved = Read-UpdateManifest ([IO.File]::ReadAllBytes($path))
+  if ((Get-ReleaseVersion $saved.release_id) -gt (Get-ReleaseVersion $Installed)) { return $saved }
+  [IO.File]::Delete($path)
+}
+
 function Invoke-PlayerUpdate([string]$Root, [string]$Control, $Receipt, [string]$Url, [string]$Fixture, [switch]$Confirmed) {
   if ($Url -and $Fixture) { throw 'Use ManifestUrl or LocalManifest by itself.' }
   if ($Url) { Assert-ManifestUrl $Url }
@@ -190,7 +208,16 @@ function Invoke-PlayerUpdate([string]$Root, [string]$Control, $Receipt, [string]
     if (([IO.FileInfo]::new($localPath)).Length -gt 64KB) { throw 'Update manifest is too large.' }
     $manifest = Read-UpdateManifest ([IO.File]::ReadAllBytes($localPath))
   } else {
-    try { $manifest = (Receive-UpdateManifest $Url).Manifest }
+    try {
+      $expected = $null
+      if ($mirrorBase -and $Confirmed) { $expected = $script:offeredUpdate }
+      elseif (!$Url) { $expected = Get-AcceptedUpdate $Control $Receipt.release }
+      if ($expected) { $Url = "$repository/releases/download/$($expected.tag)/latest.json" }
+      $found = Receive-UpdateManifest $Url
+      $manifest = $found.Manifest
+      if ($expected -and ($manifest.sha256 -cne $expected.sha256 -or $manifest.bytes -ne $expected.bytes -or
+          $manifest.download_url -cne $expected.download_url)) { throw 'The accepted release changed.' }
+    }
     catch {
       $problem = Get-LookupProblem $_.Exception
       # The player has already chosen to update, so this is a failed update, with its reason in the window too.
@@ -214,6 +241,7 @@ function Invoke-PlayerUpdate([string]$Root, [string]$Control, $Receipt, [string]
     elseif ($choice -cne 'update') { $updateWindow.Told = $true }
     if ($choice -cne 'update') { Show-Update 'cancelled'; Read-PartialChoice $Control $manifest; return }
   }
+  if ($mirrorBase -and !$Fixture -and !$Confirmed) { Save-AcceptedUpdate $Control $found.Bytes }
   $guard = Open-GameGuard $Root
   if ($guard) { $guard.Dispose() }
   $partial = Get-PartialDownload $Control $manifest
@@ -348,7 +376,7 @@ function Get-UpdateCheckScript($Index, [string]$Root) {
 # The whole check, proxy lookup included, runs in a child Windows PowerShell that is killed when the budget is spent, so nothing it waits
 # on (proxy script server, DNS, TLS) can hold up Play HD, its window or its exit. A hung thread inside this process could not be abandoned: it
 # would keep the process alive. The parent trusts nothing from the child: the address and manifest it returns are checked again here.
-function Get-LatestUpdateOffer($Receipt, [string]$Script, [int]$BudgetMs = $updateCheckBudgetMs) {
+function Get-LatestUpdateOffer($Receipt, [string]$Script, [int]$BudgetMs = $updateCheckBudgetMs, $Accepted = $null) {
   $child = $null
   if (!$Script) { return $null }
   try {
@@ -356,6 +384,10 @@ function Get-LatestUpdateOffer($Receipt, [string]$Script, [int]$BudgetMs = $upda
     [void](Get-ReleaseVersion $Receipt.release)
     $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'powershell.exe'))
     $start.Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Script`" -Installed $($Receipt.release) -BudgetMs $($BudgetMs - 300)"
+    if ($Accepted) {
+      if ($Accepted.tag -cnotmatch ("^" + $releaseTag + '\z')) { return $null }
+      $start.Arguments += " -AcceptedTag $($Accepted.tag)"
+    }
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.RedirectStandardInput = $true
@@ -383,10 +415,11 @@ function Read-UpdateAnswer([string]$Text, [string]$Installed) {
   $parts = $line[0] -split '\|'
   if ($parts.Count -ne 3) { return $null }
   Assert-ManifestUrl $parts[1]
-  $manifest = Read-UpdateManifest ([Convert]::FromBase64String($parts[2]))
-  if ($parts[1] -cne "$repository/releases/download/$($manifest.tag)/latest.json") { return $null }
+  $bytes = [Convert]::FromBase64String($parts[2])
+  $manifest = Read-UpdateManifest $bytes
+  if (!($mirrorBase -and $parts[1] -ceq $mirrorLatest) -and $parts[1] -cne "$repository/releases/download/$($manifest.tag)/latest.json") { return $null }
   if ((Get-ReleaseVersion $manifest.release_id) -le (Get-ReleaseVersion $Installed)) { return $null }
-  return @{ Manifest = $manifest; Url = $parts[1] }
+  return @{ Manifest = $manifest; Url = $parts[1]; Bytes = $bytes }
 }
 
 # Without $Ask the window has the question.
@@ -437,7 +470,10 @@ function Invoke-UpdateOffer([string]$Root, [string]$Control, $Receipt, [datetime
     $record.lastCheck = $now
     # Without a record this would look online at every start, so then it doesn't look at all. Update.cmd still does.
     if (!(Save-UpdateRecord $Control $record)) { return 'Skipped' }
-    $offer = & $Fetch $Receipt
+    $pending = Get-AcceptedUpdate $Control $Receipt.release
+    $offer = & $Fetch $Receipt $pending
+    if ($pending -and (!$offer -or $offer.Manifest.download_url -cne $pending.download_url -or
+        $offer.Manifest.sha256 -cne $pending.sha256 -or $offer.Manifest.bytes -ne $pending.bytes)) { return 'Skipped' }
     if (!$offer) { return 'Skipped' }
     $manifest = $offer.Manifest
     if ($record.declinedVersion -ceq $manifest.version -and $record.declinedAt -and $record.declinedAt -le $now -and
@@ -453,7 +489,11 @@ function Invoke-UpdateOffer([string]$Root, [string]$Control, $Receipt, [datetime
     return 'Played'
   }
   $failure = $null
-  try { & $Apply $offer.Url } catch { $failure = $_.Exception }
+  try {
+    # Preserve the choice even if the connection drops before the second request.
+    if ($mirrorBase) { Save-AcceptedUpdate $Control $offer.Bytes }
+    & $Apply $offer.Url
+  } catch { $failure = $_.Exception }
   # What counts is what is installed now. It may have returned without an update and without a reason, and an error after the switch (for
   # example, antivirus holding the downloaded ZIP while it is cleaned up) must not be reported as an unchanged install.
   $installed = Read-InstalledRelease $ActiveRelease

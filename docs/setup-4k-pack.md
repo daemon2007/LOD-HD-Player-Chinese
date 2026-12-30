@@ -1,8 +1,8 @@
 # Set up the 4K pack (optional)
 
-The 4K pack is free and made by **qmqz**. It is not part of Player, and Player never downloads it for you. Without it the game still plays in HD; with it, backgrounds, menus, text boxes, battle arenas and more get sharper. You can skip this page and set it up any time.
+The free 4K pack by **qmqz** is optional. It makes backgrounds, menus, text boxes and battle arenas sharper.
 
-**What you need:** about **16 GB to download**, and about **the same again once it is unzipped** (the unpacked pack measures 16.2 GiB: mods 4.70, Disc1-4K 2.61, Discs2-4-4K 8.05, ArenaHD 0.83). Keep roughly **33 GB** free on one drive while you unzip, because the pack's own notes say to allow space for both. You need a ZIP tool that handles very large (ZIP64) files: Windows Explorer and 7-Zip both do.
+Use **Download & Install 4K Pack** in **HD Backgrounds.cmd**. Choose a folder outside Player with no existing pack folders. The button shows the download size. The installer checks free space, reuses a verified ZIP in Downloads or the chosen folder, and continues interrupted downloads. It removes its temporary download after verification. Select Save to keep the verified switches. For manual setup, follow the steps below.
 
 > **Do not follow the pack's own "Install HD.txt" with this Player.** That file tells you to unpack the pack into the game folder next to `launch.bat`, merging folders, and to keep all its modules on. Player has no `launch.bat`, loads the pack from *where you leave it*, and lets you pick only the parts you want. Merging the pack into the Player folder can cause conflicts. If you already did, see "I already merged the pack" below.
 

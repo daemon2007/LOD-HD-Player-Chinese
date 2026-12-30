@@ -3,6 +3,7 @@
 # the window texts in both scripts, the English ones and scenery-window-extra.json. The windows show the player's Chinese only; the help
 # panel shows the English too.
 . (Join-Path $PSScriptRoot 'Player-Text.ps1')
+. (Join-Path $PSScriptRoot 'Scenery-Pack.ps1')
 $windowTexts = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'scenery-window-text.json'),[Text.Encoding]::UTF8) | ConvertFrom-Json
 
 function Get-WindowText([string]$Key, [object[]]$Values = @()) {

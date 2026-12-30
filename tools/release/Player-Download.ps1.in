@@ -16,6 +16,10 @@ function Remove-PartialDownloads([string]$Control, [string]$Except = '') {
     # It may be held for a moment by an antivirus program. The next update removes it then.
     try { [IO.File]::Delete($file.FullName) } catch { }
   }
+  if (!$Except -and $mirrorBase) {
+    $accepted = Get-Member $folder 'accepted.json'
+    if ([IO.File]::Exists($accepted)) { [IO.File]::Delete($accepted) }
+  }
   Remove-EmptyDirectory $folder
 }
 
@@ -63,13 +67,12 @@ function Stop-NotWritten([string]$Reason) {
   Stop-Update 'notWritten'
 }
 
-# One connection: adds what it receives to the partial file. Always starts from the address in latest.json, because the file
-# server's address is only valid for a short time.
-function Receive-ZipPart($Manifest, [string]$Path, [scriptblock]$Progress, [scriptblock]$Cancelled) {
+# One connection from the pinned source. Never cache a transient redirect.
+function Receive-ZipPart($Manifest, [string]$Path, [scriptblock]$Progress, [scriptblock]$Cancelled, [string]$Source) {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   [long]$total = $Manifest.bytes
   [long]$have = Get-FileLength $Path
-  $uri = [uri]$Manifest.download_url
+  $uri = [uri]$Source
   for ($hop = 0; $hop -lt 3; $hop++) {
     $request = [Net.HttpWebRequest]::CreateHttp($uri)
     $request.AllowAutoRedirect = $false
@@ -139,7 +142,7 @@ function Receive-ZipPart($Manifest, [string]$Path, [scriptblock]$Progress, [scri
 
 # Leaves the whole, checked ZIP at $Path. $Report gets @{ State; Received; Total; Speed; SecondsLeft; Wait } with State downloading,
 # waiting or checking. After $Cancelled returns true, or when nothing helps, the part received so far stays for the next time.
-function Receive-ReleaseZip($Manifest, [string]$Path, [scriptblock]$Report, [scriptblock]$Cancelled) {
+function Receive-ReleaseZip($Manifest, [string]$Path, [scriptblock]$Report, [scriptblock]$Cancelled, [switch]$Pack) {
   [long]$total = $Manifest.bytes
   $clock = [Diagnostics.Stopwatch]::StartNew()
   $meter = @{ Points=[Collections.Generic.Queue[object]]::new(); Shown=[long]-1000 }
@@ -155,26 +158,34 @@ function Receive-ReleaseZip($Manifest, [string]$Path, [scriptblock]$Report, [scr
     $speed = if ($now -gt $first[0]) { ($Received - $first[1]) * 1000 / ($now - $first[0]) } else { 0 }
     & $Report @{ State='downloading'; Received=$Received; Total=$total; Speed=$speed; SecondsLeft=$(if ($speed -gt 0) { ($total - $Received) / $speed } else { -1 }); Wait=0 }
   }
+  $source = $Manifest.download_url
+  if ($mirrorBase) { $source = "$mirrorBase/$($Manifest.tag)/$($Manifest.asset_name)" }
   $tries = 0
   $again = $false
   while ($true) {
     $before = Get-FileLength $Path
+    if ($before -gt $total -and $Pack) { Stop-Update 'wrongFile' }
     if ($before -gt $total) { [IO.File]::Delete($Path); $before = [long]0 }
     if ($before -lt $total) {
       $meter.Points.Clear()
-      try { Receive-ZipPart $Manifest $Path $progress $Cancelled }
+      try { Receive-ZipPart $Manifest $Path $progress $Cancelled $source }
       catch {
         $problem = $_.Exception
         if ($problem.Data['update']) { throw }
         $now = Get-FileLength $Path
         if (Find-InnerException $problem ([OperationCanceledException])) { Stop-Update 'stopped' -NoManual }
         $web = Find-InnerException $problem ([Net.WebException])
+        if ($source -cne $Manifest.download_url -and !$problem.Data['file']) {
+          if ($web -and $web.Response) { $web.Response.Dispose() }
+          $source = $Manifest.download_url
+          continue
+        }
         if ($web -and $web.Response) {
           $status = [int]([Net.HttpWebResponse]$web.Response).StatusCode
           $web.Response.Dispose()
           if ($status -in 404,410) { Stop-Update 'zipMissing' }
           # The partial file and the server don't fit together.
-          if ($status -eq 416) { [IO.File]::Delete($Path) }
+          if ($status -eq 416 -and !$Pack) { [IO.File]::Delete($Path) }
         }
         # A connection that keeps dropping but still gets ahead may go on.
         if ($now - $before -ge 1MB) { $tries = 0 }
@@ -192,9 +203,11 @@ function Receive-ReleaseZip($Manifest, [string]$Path, [scriptblock]$Report, [scr
     }
     & $Report @{ State='checking'; Received=$total; Total=$total; Speed=0; SecondsLeft=0; Wait=0 }
     if (Test-Exact $Path $Manifest) { return }
+    if ($Pack) { Stop-Update 'wrongFile' }
     # Something changed the file on the way, or an old part was damaged. One fresh download, then no more.
     [IO.File]::Delete($Path)
     if ($again) { Stop-Update 'wrongFile' }
+    $source = $Manifest.download_url
     $again = $true
     $tries = 0
   }

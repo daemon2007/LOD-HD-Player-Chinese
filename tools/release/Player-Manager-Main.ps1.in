@@ -494,7 +494,7 @@ try {
       if (Test-UpdateOfferAllowed $Action $VerifyOnly.IsPresent) {
         $updateWindow.Files = Get-UpdateWindowFiles $prior.Index $root
         $outcome = Invoke-UpdateOffer $root $control $receipt ([datetime]::UtcNow) `
-          { param($known) Get-LatestUpdateOffer $known (Get-UpdateCheckScript $prior.Index $root) } `
+          { param($known,$accepted) Get-LatestUpdateOffer $known (Get-UpdateCheckScript $prior.Index $root) -Accepted $accepted } `
           {
             param($current,$manifest)
             $choice = if ($updateWindow.Process) { Read-UpdateChoice $current $manifest 'play' } else { '' }

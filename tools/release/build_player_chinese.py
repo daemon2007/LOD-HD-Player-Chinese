@@ -26,8 +26,8 @@ from stage_player_v016 import build_jar
 # The English v0.3.2-beta release candidate supplies the shared HD payload.
 BASE_SHA = 'bd829c57e184be0e074bc66bc01b7d33ef9436a49f5ae3d294e0b5e58b81e974'
 BASE_RELEASE = 'sc-hd-player-v0.3.2-beta'
-VERSION = '0.3.3-beta'
-SUMMARY = 'Fixes the Fueno bar crash and keeps Rose, Shana and Kongol in HD during the conversation.'
+VERSION = '0.3.4-beta'
+SUMMARY = 'Adds mirror-first updates and optional 4K pack installation in HD Backgrounds.'
 # Setup takes these from the player's own Severed Chains 3.0.0 folder.
 HELD = ('gfx/intro.mp4', 'patches/replacements/chester.tim')
 # Pictures and tables made for this build, and the licences of what they were made from
@@ -61,7 +61,7 @@ MANAGER_CHANGES = (
     ('  $media = Get-Ordinary $PSScriptRoot\n',
      '  Start-Player\n  $media = Get-Ordinary $PSScriptRoot\n'
      "  if (!$PSBoundParameters.ContainsKey('InstallRoot')) { $InstallRoot = Select-InstallRoot $InstallRoot $media }\n", 1),
-    (f'foreach ($tool in {SCENERY_TOOLS})', f"foreach ($tool in {SCENERY_TOOLS},'Window-Text.ps1','Player-Text.ps1','player-text.json')", 1),
+    (f'foreach ($tool in {SCENERY_TOOLS})', f"foreach ($tool in {SCENERY_TOOLS},'Window-Text.ps1','Player-Text.ps1','player-text.json','Scenery-Pack.ps1','ExtractPack.java','pack.json')", 1),
     ("      & (Get-Member $root 'runtime/Scenery-Configurator.ps1')",
      "      Set-PlayerWindow $true\n      & (Get-Member $root 'runtime/Scenery-Configurator.ps1')", 1),
     ('$zip = $null\n$mediaStream = $null\n', '$playerExit = 0\n$zip = $null\n$mediaStream = $null\n', 1),
@@ -79,6 +79,12 @@ UNUSED = ('Find-DiscImages', 'Get-DiscProblemText', 'Get-DiscRegion', 'Read-Requ
 # The shared HD Backgrounds window with the words of chinese/Window-Text.ps1.
 WINDOW_CHANGES = {
     'Scenery-Window.ps1': (
+        ('<TextBlock x:Name="Links"', '<Button x:Name="InstallPack" HorizontalAlignment="Left" Margin="0,8,0,0"/>\n            <TextBlock x:Name="Links"', 1),
+        ('$ctl.Rescan.Add_Click', """$installPack = $window.FindName('InstallPack')
+$installPack.Content = Get-PackLabel
+$installPack.ToolTip = Get-PackEnglishLabel
+$installPack.Add_Click({ Start-PackDialog $window $ctl.Folder $ctl.Status })
+$ctl.Rescan.Add_Click""", 1),
         ("$words = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'scenery-window-text.json') -Raw -Encoding UTF8 | ConvertFrom-Json",
          ". (Join-Path $PSScriptRoot 'Window-Text.ps1')\n$words = Get-WindowWords", 1),
         ('  $window.MaxHeight = ', '  Set-WindowFont $window\n  $window.MaxHeight = ', 1),
@@ -245,6 +251,7 @@ def window_texts():
     shared = json.loads(read(TOOL / 'scenery-window-text.json'))
     result = {language: json.loads(read(CHINESE / f'scenery-window-text.{language}.json'))['window'] for language in ('zh', 'tw')}
     result['en'] = shared['window']
+    result['en']['banner']['steps'][1] = '2.  Unzip outside Player or choose Download & Install.'
     parts = [('en', json.loads(read(CHINESE / 'scenery-window-en.json'))['switches'])]
     parts += [part for texts in left_out()[1] for part in texts.items()]
     changed = set()
@@ -271,8 +278,18 @@ def window_files():
         # An older version may have saved a mod that is no longer offered. It is passed over; the others keep working.
         skip = '    if ($module.id -cin @(' + ','.join(f"'{name}'" for name in names) + ')) { continue }\n'
         files['Scenery-Configuration.ps1'] = change(files['Scenery-Configuration.ps1'], ((LEFT_OUT_CHECK, skip + LEFT_OUT_CHECK, 1),), 'Saved mods')
+    download = read(TOOL / 'Player-Download.ps1.in')
+    # Include the shared transfer functions, without the updater's control-folder or console code.
+    transfer = (download[:download.index('# The unfinished file')] +
+                download[download.index('function Get-FileLength'):download.index('function Remove-PartialDownloads')] +
+                download[download.index('function Get-ReleaseZipFolders'):download.index('function Find-ReleaseZip')] +
+                download[download.index('function Wait-Download'):download.index('# ---- Progress')])
+    files['Scenery-Pack.ps1'] = change(read(CHINESE / 'Scenery-Pack.ps1'),
+                                       (('# @PACK_TRANSFER@', transfer, 1),), 'Pack download')
     files.update((name, read(CHINESE / name)) for name in ('Scenery-Configurator.ps1', 'Window-Text.ps1', 'Player-Text.ps1'))
     return {**{name: BOM + text.encode('utf-8') for name, text in files.items()},
+            'pack.json': (CHINESE / 'pack.json').read_bytes(),
+            'ExtractPack.java': (CHINESE / 'ExtractPack.java').read_bytes(),
             'scenery-seed.json': scenery_seed(), 'scenery-window-text.json': window_texts(),
             'player-text.json': read(CHINESE / 'player-text.json').encode('utf-8'),
             'Set up the 4K pack.html': (CHINESE / 'Set up the 4K pack.html').read_bytes()}
@@ -334,6 +351,8 @@ def write(output, index, sources, base, version=VERSION, news=None):
 
 
 def build(jdk, base_path, output):
+    pack = json.loads(read(CHINESE / 'pack.json'))
+    require(re.fullmatch('[0-9a-f]{64}', pack['sha256'] or ''), 'Missing verified pack SHA-256')
     require(sha(base_path) == BASE_SHA, f'Expected the exact published {BASE_RELEASE} ZIP')
     require('severed_chains_windows' not in str(output.resolve()).casefold(), 'Refusing the protected installation')
     require(not release.git('status', '--porcelain'), 'Commit every change before packaging')

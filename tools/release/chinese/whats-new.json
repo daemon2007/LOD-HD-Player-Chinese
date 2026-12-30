@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.4-beta",
+    "zh": [
+      "更新时优先使用镜像，连接失败时改用 GitHub。",
+      "在 HD Backgrounds 中可以下载并安装 qmqz 的 4K 资源包。",
+      "下载中断后可以继续，已有的压缩包会保留。"
+    ],
+    "tw": [
+      "更新時優先使用鏡像，連線失敗時改用 GitHub。",
+      "在 HD Backgrounds 中可以下載並安裝 qmqz 的 4K 材質包。",
+      "下載中斷後可以繼續，已有的壓縮檔會保留。"
+    ],
+    "en": [
+      "Updates try the mirror first and fall back to GitHub.",
+      "Download and install qmqz's optional 4K pack from HD Backgrounds.",
+      "Resume interrupted downloads and keep your own ZIP files."
+    ]
+  },
+  {
     "version": "0.3.3-beta",
     "zh": [
       "修复了休诺酒吧剧情中的崩溃问题。",

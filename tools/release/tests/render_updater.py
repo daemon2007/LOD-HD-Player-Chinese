@@ -14,6 +14,7 @@ import build_player_v014 as release
 import test_folder
 
 LOCAL = (
+    ('https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases', 'http://127.0.0.1:{port}/mirror'),
     ('$repository = "https://github.com/', '$repository = "http://127.0.0.1:{port}/'),
     ("$To.Scheme -cne 'https' -or !$To.IsDefaultPort -or", "$To.Scheme -cne 'http' -or"),
     ("$From.Host -cne 'github.com'", "$From.Host -cne '127.0.0.1'"),
@@ -29,7 +30,10 @@ def use_local_server(port):
         text = shared_part(name)
         if name == 'Player-Release.ps1.in':
             for old, new in LOCAL:
-                assert text.count(old) == 1, old
+                if old.endswith('/releases'):
+                    assert old in text
+                else:
+                    assert text.count(old) == 1, old
                 text = text.replace(old, new.format(port=port))
         return text
     release.part = part

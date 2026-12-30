@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 # HD Backgrounds of the Chinese-disc build. Like ..\Scenery-Configurator.ps1 it opens the new window first. When that can't be shown (no WPF,
 # high contrast, -Classic or LOD_HD_CLASSIC_WINDOW=1), this plain window has the same switches and uses the same Scenery-Window-Model.ps1.
 param([Parameter(Mandatory)][string]$State,[Parameter(Mandatory)][string]$JavaHome,[switch]$Classic)
@@ -53,6 +53,9 @@ $browse = Add-Control Button $w.labels.browse 546 127 116 32
 $scan = Add-Control Button $w.labels.rescan 670 127 116 32
 $allVerified = Add-Control Button $w.labels.allVerified 18 168 200 32
 $off = Add-Control Button $w.labels.off 226 168 140 32
+$installPack = Add-Control Button (Get-PackLabel) 374 168 412 32
+$tips.SetToolTip($installPack,(Get-PackEnglishLabel))
+$installPack.Add_Click({ Start-PackDialog $form $folder $status })
 $top = 208
 $boxes = @(foreach ($switch in $switches) {
   $box = Add-Control CheckBox '' 26 $top 760 26

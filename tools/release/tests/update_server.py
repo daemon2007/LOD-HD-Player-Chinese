@@ -45,6 +45,27 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         github = self.headers['Host'].startswith('127.0.0.1')
         latest = root / 'latest.txt'
+        if path == '/packs/LOD-4K-Pack.zip':
+            path = '/cdn/LOD-4K-Pack.zip'
+            github = False
+        if path.startswith('/mirror/'):
+            with lock, (root / 'mirror.log').open('a') as log:
+                log.write(f"{path} {self.headers.get('Range', '-')}\n")
+            config = root / 'mirror.txt'
+            policy = config.read_text().strip() if config.exists() else 'ok'
+            if policy == 'timeout':
+                time.sleep(9)
+                return self.close_now()
+            if policy == 'fail':
+                return self.send_error(503)
+            if policy == 'redirect':
+                return self.redirect('https://example.invalid/untrusted')
+            if policy == 'oversize':
+                return self.answer(200, bytes(65537), {})
+            if path == '/mirror/latest/latest.json' and latest.exists():
+                path = f'/mirror/{latest.read_text().strip()}/latest.json'
+            path = path.replace('/mirror/', '/cdn/', 1)
+            github = False
         if github and path.endswith('/releases/latest/download/latest.json') and latest.exists():
             return self.redirect(path.replace('/latest/download/', f'/download/{latest.read_text().strip()}/'))
         if github and '/releases/download/' in path:
@@ -62,6 +83,8 @@ class Handler(BaseHTTPRequestHandler):
         start = int(asked.removeprefix('bytes=').removesuffix('-')) if asked else 0
         if name == 'elsewhere':
             return self.redirect(f'http://127.0.0.1:{self.server.server_port}/evil.zip')
+        if name == 'interrupt' and count > 1:
+            return self.send_error(404)
         if name == 'missing':
             return self.send_error(404)
         if name == 'busy' and count < 3:
@@ -77,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
         wrong = 7 if name == 'wrongplace' and start else 0
         header = {'Content-Range': f'bytes {start + wrong}-{len(data) - 1}/{len(data)}'} if start else {}
         # A dropped connection announces everything and sends a third of the file.
-        part = len(data) // 3 if name in ('drop', 'flicker') or name in ('norange', 'stall', 'droponce') and count == 1 else None
+        part = len(data) // 3 if name in ('drop', 'flicker', 'interrupt') or name in ('norange', 'stall', 'droponce') and count == 1 else None
         self.answer(206 if start else 200, data[start:], header, part, stall=name == 'stall' and count == 1, slow=name == 'slow')
 
     def close_now(self):
