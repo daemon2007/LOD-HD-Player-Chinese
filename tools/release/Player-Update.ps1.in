@@ -489,11 +489,7 @@ function Invoke-UpdateOffer([string]$Root, [string]$Control, $Receipt, [datetime
     return 'Played'
   }
   $failure = $null
-  try {
-    # Preserve the choice even if the connection drops before the second request.
-    if ($mirrorBase) { Save-AcceptedUpdate $Control $offer.Bytes }
-    & $Apply $offer.Url
-  } catch { $failure = $_.Exception }
+  try { & $Apply $offer.Url $offer.Bytes } catch { $failure = $_.Exception }
   # What counts is what is installed now. It may have returned without an update and without a reason, and an error after the switch (for
   # example, antivirus holding the downloaded ZIP while it is cleaned up) must not be reported as an unchanged install.
   $installed = Read-InstalledRelease $ActiveRelease
