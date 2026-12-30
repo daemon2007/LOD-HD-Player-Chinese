@@ -8,12 +8,12 @@
   <img alt="龙骑士传说高清中文版" src="assets/chinese/banner-dark-zh.jpg" width="100%" />
 </picture>
 
-<sub><b>Windows 10/11 64 位</b> &nbsp;·&nbsp; 基于 <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.2 测试版</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/?lang=zh">项目主页</a></sub><br />
+<sub><b>Windows 10/11 64 位</b> &nbsp;·&nbsp; 基于 <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.3 测试版</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/?lang=zh">项目主页</a></sub><br />
 <sub>非官方、非商业的爱好者项目。不包含任何游戏数据，请使用你自己的中文汉化版光盘镜像。</sub>
 
-### [下载中文版 v0.3.2-beta（Windows）](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip)
+### [下载中文版 v0.3.3-beta（Windows）](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
 
-<sub>国内直连（Cloudflare R2，无需 VPN 或登录）：<a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip">Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/SHA256SUMS.txt">SHA256SUMS.txt</a></sub>
+<sub>国内直连（Cloudflare R2，无需 VPN 或登录）：<a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip">最新版 Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt">v0.3.3-beta SHA256SUMS.txt</a></sub>
 
 </div>
 
@@ -21,16 +21,22 @@
 > **这是非官方的测试版，还没有人从头到尾通关测试过。** 请经常存档。有问题请在[这里反馈](https://github.com/daemon2007/LOD-HD-Player-Chinese/issues)，不要报告给 Severed Chains 或汉化组。
 
 > [!IMPORTANT]
-> **已经装了 0.3.1、0.3.0 或 0.2.1？** 在 `Play HD` 的提示里点一下就能更新，也可以打开 `Update`（会自动备份存档并自动修复黑城堡升降机脚本）。如果是 0.1.9 或更旧的版本，请下载上面的新压缩包，全部解压到一个新文件夹，再运行里面的 `Setup` 一次。不要先卸载。更新不需要光盘镜像，存档会保留。如果更新中途停止了，请再运行一次新压缩包里的 `Setup`。
+> **已安装 v0.3.2-beta？** 请运行 `Update.cmd`。**使用 v0.2.1-beta 至 v0.3.1-beta？** 在 `Play HD` 的提示里点一下就能更新，也可以打开 `Update`（会自动备份存档并修复受影响的解包文件）。如果是 0.1.9 或更旧的版本，请下载上面的新压缩包，全部解压到一个新文件夹，再运行里面的 `Setup` 一次。不要先卸载。更新不需要光盘镜像，存档会保留。如果更新中途停止了，请再运行一次新压缩包里的 `Setup`。
 
 ## 国内直连下载（Cloudflare R2）
 
-如果无法顺畅访问 GitHub Release，可以直接使用下方 Cloudflare R2 镜像下载 **v0.3.2-beta**，**无需 VPN 或登录**：
+如果无法顺畅访问 GitHub Release，可以直接使用下方 Cloudflare R2 镜像下载**最新版中文版**，**无需 VPN 或登录**：
 
-- **Windows 安装包（约 1.15 GB）：** [LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip)
-- **SHA-256 校验文件：** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/SHA256SUMS.txt)
+- **最新版 Windows 安装包（约 1.15 GB）：** [最新版 Windows ZIP](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip)
+- **v0.3.3-beta Windows 安装包：** [LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
+- **v0.3.3-beta SHA-256 校验文件：** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt)
 
-下载后可核对校验值，与 GitHub Release 中的 `SHA256SUMS.txt` 完全一致。
+请用上面的 v0.3.3-beta 校验文件验证同版本的 ZIP。该文件与 GitHub Release 中的 `SHA256SUMS.txt` 完全一致。
+
+## v0.3.3-beta 更新内容
+
+- 修复休诺酒吧剧情中的崩溃，更新时会自动修复受影响的解包文件。
+- 修复酒吧对话中三位同伴切换回原版模型的问题。
 
 ## v0.3.2-beta 更新内容
 
