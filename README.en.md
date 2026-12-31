@@ -8,12 +8,12 @@
   <img alt="LOD HD Player, Chinese edition" src="assets/chinese/banner-dark-en.jpg" width="100%" />
 </picture>
 
-<sub><b>Windows 10/11 64-bit</b> &nbsp;·&nbsp; Built on <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.2 beta</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/">Project website</a></sub><br />
+<sub><b>Windows 10/11 64-bit</b> &nbsp;·&nbsp; Built on <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.3 beta</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/">Project website</a></sub><br />
 <sub>An unofficial, noncommercial fan project. No game data is included. Use your own disc images of the Chinese fan translation.</sub>
 
-### [Download the Chinese version v0.3.2-beta (Windows)](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip)
+### [Download the Chinese version v0.3.3-beta (Windows)](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
 
-<sub>China direct mirror (Cloudflare R2, no VPN or login): <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip">Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/SHA256SUMS.txt">SHA256SUMS.txt</a></sub>
+<sub>China direct mirror (Cloudflare R2, no VPN or login): <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip">Latest Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt">v0.3.3-beta SHA256SUMS.txt</a></sub>
 
 </div>
 
@@ -21,16 +21,22 @@
 > **This is an unofficial beta, and nobody has played it from start to finish.** Save often. Report problems [here](https://github.com/daemon2007/LOD-HD-Player-Chinese/issues), not to Severed Chains or the translators.
 
 > [!IMPORTANT]
-> **Already have 0.3.1, 0.3.0, or 0.2.1?** Update with one click when `Play HD` prompts you, or open `Update` (saves are backed up automatically and existing extracted files are repaired automatically for the Black Castle elevator fix). If you have 0.1.9 or older, download the new ZIP above, extract all of it to a new folder and run its `Setup` once. Keep your current installation in place. The update keeps your saves and needs no disc images. If the update was interrupted, run `Setup` from the new ZIP again.
+> **Already on v0.3.2-beta?** Run `Update.cmd`. **On v0.2.1-beta through v0.3.1-beta?** Update with one click when `Play HD` prompts you, or open `Update` (saves are backed up automatically and existing extracted files are repaired automatically). If you have 0.1.9 or older, download the new ZIP above, extract all of it to a new folder and run its `Setup` once. Keep your current installation in place. The update keeps your saves and needs no disc images. If the update was interrupted, run `Setup` from the new ZIP again.
 
 ## China Direct Download Mirror (Cloudflare R2)
 
-Players who have trouble reaching GitHub Releases can download **v0.3.2-beta** directly from the Cloudflare R2 mirror below — **no VPN or login required**:
+Players who have trouble reaching GitHub Releases can download the **latest Chinese version** directly from the Cloudflare R2 mirror below — **no VPN or login required**:
 
-- **Windows ZIP (~1.15 GB):** [LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/LOD-HD-Player-Chinese-v0.3.2-beta-win64.zip)
-- **SHA-256 Checksums:** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.2-beta/SHA256SUMS.txt)
+- **Latest Windows ZIP (~1.15 GB):** [Latest Windows ZIP](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip)
+- **v0.3.3-beta Windows ZIP:** [LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
+- **v0.3.3-beta SHA-256 checksums:** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt)
 
-The mirrored files match the GitHub Release `SHA256SUMS.txt` byte-for-byte.
+Use the v0.3.3-beta checksum file to verify the versioned ZIP above. It matches the GitHub release checksum file byte-for-byte.
+
+## What’s new in v0.3.3-beta
+
+- Fixes a crash during the Fueno bar scene and automatically repairs the affected extracted files.
+- Rose, Shana and Kongol now stay in HD throughout the bar conversation.
 
 ## What’s new in v0.3.2-beta
 
