@@ -1,7 +1,7 @@
 name: Verify published release
 
 # Checks that a published release can be downloaded anonymously and that every
-# asset matches the release's *-SHA256SUMS.txt. For a Player release it also
+# asset matches the release's SHA256SUMS.txt or *-SHA256SUMS.txt. For a Player release it also
 # checks latest.json (the file Update.cmd reads) against the ZIP it names.
 # Uses no third-party actions and no secrets; the job token is read-only.
 
@@ -53,9 +53,9 @@ jobs:
             curl -fsSL --retry 3 -o "$name" "$base/download/$TAG/$name"
           done < assets.txt
 
-          sums=$(grep -E -- '-SHA256SUMS\.txt$' assets.txt || true)
+          sums=$(grep -E -- '(^|-)SHA256SUMS\.txt$' assets.txt || true)
           if [ "$(printf '%s\n' "$sums" | grep -c .)" -ne 1 ]; then
-            echo "::error::Expected exactly one *-SHA256SUMS.txt asset."; exit 1
+            echo "::error::Expected exactly one SHA256SUMS.txt or versioned checksum asset."; exit 1
           fi
           # Older checksum files were written with Windows line endings.
           tr -d '\r' < "$sums" > sums.lf
