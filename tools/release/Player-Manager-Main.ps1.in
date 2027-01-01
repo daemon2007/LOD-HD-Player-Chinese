@@ -494,7 +494,7 @@ try {
       if (Test-UpdateOfferAllowed $Action $VerifyOnly.IsPresent) {
         $updateWindow.Files = Get-UpdateWindowFiles $prior.Index $root
         $outcome = Invoke-UpdateOffer $root $control $receipt ([datetime]::UtcNow) `
-          { param($known) Get-LatestUpdateOffer $known (Get-UpdateCheckScript $prior.Index $root) } `
+          { param($known,$accepted) Get-LatestUpdateOffer $known (Get-UpdateCheckScript $prior.Index $root) -Accepted $accepted } `
           {
             param($current,$manifest)
             $choice = if ($updateWindow.Process) { Read-UpdateChoice $current $manifest 'play' } else { '' }
@@ -504,7 +504,13 @@ try {
             }
             $choice -ceq 'update'
           } `
-          { param($manifestUrl) Assert-NoPendingSetup $control; Invoke-PlayerUpdate $root $control $receipt $manifestUrl '' -Confirmed } `
+          {
+            param($manifestUrl,$manifestBytes)
+            Assert-NoPendingSetup $control
+            # Keep the accepted identity even if the next request is interrupted.
+            if ($mirrorBase) { Save-AcceptedUpdate $control $manifestBytes }
+            Invoke-PlayerUpdate $root $control $receipt $manifestUrl '' -Confirmed
+          } `
           { param($lines) Show-UpdateLines $lines } `
           { (Read-Active $activePath).release }
         if ($outcome -ceq 'Updated') {

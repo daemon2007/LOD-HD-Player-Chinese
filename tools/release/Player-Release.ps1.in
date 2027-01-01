@@ -8,12 +8,21 @@ $releaseTag = 'v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}-beta'
 # GitHub sends this address on to the release marked Latest, without the hourly limit of its API. A prerelease is never marked Latest.
 $latestManifestUrl = "$repository/releases/latest/download/latest.json"
 
+$mirrorBase = ''
+$mirrorLatest = ''
+if ($updateSettings.PSObject.Properties['mirrorBaseUrl']) {
+  $mirrorBase = [string]$updateSettings.mirrorBaseUrl
+  if ($mirrorBase -cne 'https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases') { throw 'Unexpected mirror address.' }
+  $mirrorLatest = "$mirrorBase/latest/latest.json"
+}
+
 function Get-ReleaseVersion([string]$Id) {
   if ($Id -cnotmatch ('^' + [regex]::Escape($updateSettings.releasePrefix) + '([0-9]+\.[0-9]+\.[0-9]+)-beta$')) { throw "Unknown Player release: $Id" }
   return [version]$Matches[1]
 }
 
 function Assert-ManifestUrl([string]$Url) {
+  if ($mirrorBase -and $Url -ceq $mirrorLatest) { return }
   if ($Url -cnotmatch ('^' + [regex]::Escape($repository) + "/releases/download/$releaseTag/latest\.json$")) {
     throw 'Manifest URL must point to latest.json in the pinned LOD HD Player GitHub repository.'
   }
@@ -22,7 +31,10 @@ function Assert-ManifestUrl([string]$Url) {
 function Read-UpdateManifest([byte[]]$Bytes) {
   if ($Bytes.Length -gt 64KB) { throw 'Update manifest is too large.' }
   $value = $utf8.GetString($Bytes) | ConvertFrom-Json
-  if ($value.schema_version -isnot [int] -or $value.schema_version -ne 1 -or
+  foreach ($name in 'version','release_id','tag','asset_name','sha256','download_url') {
+    if ($value.$name -isnot [string]) { throw 'Invalid release identity.' }
+  }
+  if ($value.tag -cnotmatch ("^" + $releaseTag + '\z') -or $value.schema_version -isnot [int] -or $value.schema_version -ne 1 -or
       $value.version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+-beta$' -or
       $value.release_id -cne "$($updateSettings.releasePrefix)$($value.version)" -or
       $value.tag -cne "v$($value.version)" -or
@@ -106,6 +118,25 @@ function Receive-ReleaseFile([string]$Url, [string]$Asset, [IO.Stream]$Output, [
 # The checked manifest of one release, or of the newest one without -Url: @{ Manifest; Url; Bytes }.
 function Receive-UpdateManifest([string]$Url = '', [int]$DeadlineMs = 0, [Diagnostics.Stopwatch]$Clock = $null) {
   if ($Url) { Assert-ManifestUrl $Url }
+  if ($mirrorBase) {
+    $latest = !$Url -or $Url -ceq $mirrorLatest
+    $source = if ($latest) { $mirrorLatest } else { $Url.Replace("$repository/releases/download/", "$mirrorBase/") }
+    if (!$Clock) { $Clock = [Diagnostics.Stopwatch]::StartNew() }
+    $timeout = if ($DeadlineMs) { [Math]::Max(1,[int]($DeadlineMs * 0.55)) } else { 8000 }
+    $data = [IO.MemoryStream]::new()
+    try {
+      $named = Receive-ReleaseFile $source 'latest.json' $data 64KB $timeout $Clock
+      $bytes = $data.ToArray()
+      $manifest = Read-UpdateManifest $bytes
+      if ($named -cne $source -or (!$latest -and $source -cne "$mirrorBase/$($manifest.tag)/latest.json")) {
+        throw 'Unexpected mirror release.'
+      }
+      return @{ Manifest=$manifest; Url=$(if ($latest) { $mirrorLatest } else { $Url }); Bytes=$bytes }
+    } catch {
+      # Retry the same identity on GitHub with a fresh buffer and the remaining budget.
+      if ($latest) { $Url = '' }
+    } finally { $data.Dispose() }
+  }
   $data = [IO.MemoryStream]::new()
   try {
     $named = Receive-ReleaseFile $(if ($Url) { $Url } else { $latestManifestUrl }) 'latest.json' $data 64KB $DeadlineMs $Clock
@@ -117,9 +148,10 @@ function Receive-UpdateManifest([string]$Url = '', [int]$DeadlineMs = 0, [Diagno
 }
 
 # A newer release within the time budget; $null for any problem at all. Same addresses and checks as the Update command.
-function Get-LatestUpdateOfferCore([string]$Installed, [int]$BudgetMs) {
+function Get-LatestUpdateOfferCore([string]$Installed, [int]$BudgetMs, [string]$AcceptedTag = '') {
   try {
-    $found = Receive-UpdateManifest '' $BudgetMs ([Diagnostics.Stopwatch]::StartNew())
+    $url = if ($AcceptedTag) { "$repository/releases/download/$AcceptedTag/latest.json" } else { '' }
+    $found = Receive-UpdateManifest $url $BudgetMs ([Diagnostics.Stopwatch]::StartNew())
     if ((Get-ReleaseVersion $found.Manifest.release_id) -le (Get-ReleaseVersion $Installed)) { return $null }
     return $found
   } catch { return $null }

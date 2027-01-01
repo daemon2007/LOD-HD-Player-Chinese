@@ -1,8 +1,8 @@
 {
   "startTip": {
-    "zh": "提示：qmqz 制作的免费 4K 资源包能让背景、菜单、文字和战斗场景更清晰。它是可选的，本程序不会替你下载它。",
-    "tw": "提示：qmqz 製作的免費 4K 材質包能讓背景、選單、文字和戰鬥場景更清晰。它是選用的，本程式不會替你下載它。",
-    "en": "Tip: the free 4K pack by qmqz makes backgrounds, menus, text and battle arenas sharper. It is optional and Player never downloads it."
+    "zh": "提示：qmqz 制作的免费 4K 资源包能让背景、菜单、文字和战斗场景更清晰。它是可选的，可在 HD Backgrounds 中下载。",
+    "tw": "提示：qmqz 製作的免費 4K 材質包能讓背景、選單、文字和戰鬥場景更清晰。它是選用的，可在 HD Backgrounds 中下載。",
+    "en": "Tip: the free 4K pack by qmqz makes backgrounds, menus, text and battle arenas sharper. You can download it in HD Backgrounds if you want it."
   },
   "startTipHow": {
     "zh": "想用的话，请打开这个文件夹里的“HD Backgrounds”；安装步骤在“runtime\\Set up the 4K pack.html”。在你打开开关并保存之前，什么都不会改变。",

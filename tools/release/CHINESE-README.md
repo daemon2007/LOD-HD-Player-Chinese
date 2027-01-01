@@ -1,4 +1,4 @@
-# LOD HD Player 简体中文光盘版（v0.3.3-beta） / LOD HD Player for the Simplified Chinese discs (v0.3.3-beta)
+# LOD HD Player 简体中文光盘版（v0.3.4-beta） / LOD HD Player for the Simplified Chinese discs (v0.3.4-beta)
 
 用 LOD HD Player 玩《龙骑士传说》简体中文汉化版：高清人物、高清战斗特效、可选的 4K 背景、菜单和特效，以及中文菜单。
 
@@ -11,6 +11,12 @@ Play the Simplified Chinese fan translation of The Legend of Dragoon with LOD HD
 - **没有从头到尾通关测试过**。请经常存档，并看看下面的“测试情况”。/ **Nobody has played it from start to finish.** Save often, and see "What has been tested" below.
 
 [下载中文版（Windows） / Download the Chinese Windows ZIP](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/latest) · [项目主页 / Project website](https://daemon2007.github.io/LOD-HD-Player/?lang=zh)
+
+## v0.3.4-beta 更新内容 / What’s new in v0.3.4-beta
+
+更新优先使用镜像，失败时改用 GitHub。可在 HD Backgrounds 中下载并安装 qmqz 的 4K 资源包，下载中断后可以继续。
+
+Updates try the mirror first and fall back to GitHub. HD Backgrounds can download and install qmqz's optional 4K pack. Both downloads support resume.
 
 ## v0.3.3-beta 更新内容 / What’s new in v0.3.3-beta
 
@@ -96,7 +102,7 @@ Windows 可能会在这些名字后面显示 `.cmd`。/ Windows may show `.cmd` 
 
 ## 4K 资源包（可选）/ The 4K pack (optional)
 
-1. 双击 `HD Backgrounds`，用窗口上方的链接下载 qmqz 的 4K 资源包（约 16 GB），解压到游戏文件夹以外的地方。里面各地区的 ZIP 不用解压。窗口里的“打开安装步骤”有详细说明。/ Double-click `HD Backgrounds`, download qmqz's 4K pack (about 16 GB) with the links at the top of the window, and unzip it outside the game folder. Keep the area ZIPs inside it closed. "Open the setup steps" in the window explains it in detail.
+1. 打开 `HD Backgrounds`，点击“下载并安装 4K 资源包”。选择游戏目录以外的新文件夹。验证完成后点“保存”。手动安装可使用窗口上方的链接，按以下步骤操作。/ Open `HD Backgrounds`, click Download & Install 4K Pack and choose a new folder outside Player. Save after verification. For manual installation, use the links at the top, unzip only the outer archive and continue below.
 2. 点“浏览”，选择整个 4K 资源包文件夹，也就是里面能看到 `mods` 的那个。不要再进入子文件夹。/ Choose Browse and select the whole pack folder, the one where you can see `mods`. Don't go into a subfolder.
 3. 检查完以后打开需要的开关，点“保存”，然后打开 `Play HD`。把鼠标移到开关上，下面会显示它的说明，中英文都有。/ After the check, turn on the switches you want, save, and open `Play HD`. Rest the mouse on a switch to read about it at the bottom, in Chinese and English.
 

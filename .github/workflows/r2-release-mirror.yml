@@ -20,7 +20,9 @@ jobs:
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           mkdir -p release-assets
-          gh release download "$TAG" --repo "${{ github.repository }}" --dir release-assets
+          prerelease=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)
+          echo "prerelease=$prerelease" >> "$GITHUB_ENV"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
 
       - name: Upload to Cloudflare R2
         env:
@@ -39,9 +41,15 @@ jobs:
             --endpoint-url "$ENDPOINT"
 
           WIN_ZIP=$(find ./release-assets -maxdepth 1 -name '*-win64.zip' -print -quit)
-          if [ -n "$WIN_ZIP" ]; then
+          if [ "$prerelease" = false ]; then
+            test -n "$WIN_ZIP"
+            test -s release-assets/latest.json
             aws s3 cp "$WIN_ZIP" \
               "s3://legendofdragoonchinahd/releases/latest/LOD-HD-Player-Chinese-win64.zip" \
               --cache-control "no-cache" \
+              --endpoint-url "$ENDPOINT"
+            aws s3 cp release-assets/latest.json \
+              "s3://legendofdragoonchinahd/releases/latest/latest.json" \
+              --cache-control "no-cache" --content-type "application/json" \
               --endpoint-url "$ENDPOINT"
           fi

@@ -36,6 +36,15 @@ function Get-Block([string]$Folder,[string]$Name,[string]$Before) {
   if ($cut -lt 0) { throw "Missing entry point in $Name" }
   return [scriptblock]::Create($text.Substring(0,$cut).Replace('$PSScriptRoot',"'$($Folder.Replace("'","''"))'"))
 }
+function Check-PackScan($box) {
+  function Invoke-WindowScan($path) { [pscustomobject]@{root=$path; rows=(New-Rows $catalog)} }
+  Check ((Complete-PackScan 'D:\Pack' $box) -and $ui.scanned -and $ui.dirty -and $box.Text -ceq 'D:\Pack' -and
+    @($ui.checked.Values | Where-Object { $_ }).Count -eq $catalog.modules.Count) "$language automatic scan selects verified switches"
+  function Invoke-WindowScan { throw 'failed scan' }
+  Check (!(Complete-PackScan 'D:\Failed' $box)) "$language scan failure prevents cleanup"
+  $ui.dirty = $false
+}
+
 function New-Rows($Catalog) {
   $rows = @{}
   foreach ($m in $Catalog.modules) {
@@ -91,9 +100,11 @@ try {
     & {
       . (Get-Block $full 'Scenery-Window.ps1' '[void]$window.ShowDialog()') -State $state -JavaHome 'C:\none'
       $own = $texts.$language
+      Check ($installPack.Content -ceq (Get-PackLabel) -and $installPack.Content.Contains('GiB')) "$language WPF pack button with calculated size"
       Check ($window.Title -ceq $own.title -and $ctl.Save.Content -ceq $own.labels.save) "$language window: title and buttons"
       Check ($ctl.Banner.Visibility -ceq 'Visible' -and $ctl.SetupSteps.Visibility -ceq 'Visible') "$language window: the setup steps are offered while no pack is set up"
       Check ((Get-Brush 'Ui').Source.Contains($(if ($language -ceq 'tw') { 'UI, Microsoft JhengHei' } else { 'UI, Microsoft YaHei' }))) "$language window: its own font first"
+      Check-PackScan $ctl.Folder
       $ui.loading = $true; $ctl.Folder.Text = 'D:\4K'; $ui.loading = $false
       $ui.rows = New-Rows $catalog; $ui.scanned = $true; $ui.root = 'D:\4K'
       foreach ($id in $ui.rows.Keys) { $ui.checked[$id] = $false }
@@ -164,7 +175,9 @@ try {
     & {
       . (Get-Block $full 'Scenery-Configurator.ps1' '$form.Add_Shown(') -State $state -JavaHome 'C:\none' -Classic
       $own = $texts.$language
+      Check ($installPack.Text -ceq (Get-PackLabel) -and $installPack.Text.Contains('GiB')) "$language classic pack button with calculated size"
       Check ($boxes.Count -eq 8 -and $form.Text -ceq $own.title -and !($boxes | Where-Object Enabled)) "$language plain window: the same eight switches, off until a folder is checked"
+      Check-PackScan $folder
       $ui.loading = $true; $folder.Text = 'D:\4K'; $ui.loading = $false
       $ui.rows = New-Rows $catalog; $ui.scanned = $true; $ui.root = 'D:\4K'
       $ui.rows.hd_markers.status = 'Missing'
