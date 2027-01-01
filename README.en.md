@@ -8,12 +8,12 @@
   <img alt="LOD HD Player, Chinese edition" src="assets/chinese/banner-dark-en.jpg" width="100%" />
 </picture>
 
-<sub><b>Windows 10/11 64-bit</b> &nbsp;·&nbsp; Built on <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.3 beta</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/">Project website</a></sub><br />
+<sub><b>Windows 10/11 64-bit</b> &nbsp;·&nbsp; Built on <a href="https://github.com/Legend-of-Dragoon-Modding/Severed-Chains">Severed Chains 3.0.0</a> &nbsp;·&nbsp; <b>v0.3.4 beta</b> &nbsp;·&nbsp; <a href="LICENSE">AGPL-3.0</a> &nbsp;·&nbsp; <a href="https://daemon2007.github.io/LOD-HD-Player/">Project website</a></sub><br />
 <sub>An unofficial, noncommercial fan project. No game data is included. Use your own disc images of the Chinese fan translation.</sub>
 
-### [Download the Chinese version v0.3.3-beta (Windows)](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
+### [Download the Chinese version v0.3.4-beta (Windows)](https://github.com/daemon2007/LOD-HD-Player-Chinese/releases/download/v0.3.4-beta/LOD-HD-Player-Chinese-v0.3.4-beta-win64.zip)
 
-<sub>China direct mirror (Cloudflare R2, no VPN or login): <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip">Latest Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt">v0.3.3-beta SHA256SUMS.txt</a></sub>
+<sub>China direct mirror (Cloudflare R2, no VPN or login): <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip">Latest Windows ZIP</a> &nbsp;·&nbsp; <a href="https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.4-beta/SHA256SUMS.txt">v0.3.4-beta SHA256SUMS.txt</a></sub>
 
 </div>
 
@@ -21,17 +21,23 @@
 > **This is an unofficial beta, and nobody has played it from start to finish.** Save often. Report problems [here](https://github.com/daemon2007/LOD-HD-Player-Chinese/issues), not to Severed Chains or the translators.
 
 > [!IMPORTANT]
-> **Already on v0.3.2-beta?** Run `Update.cmd`. **On v0.2.1-beta through v0.3.1-beta?** Update with one click when `Play HD` prompts you, or open `Update` (saves are backed up automatically and existing extracted files are repaired automatically). If you have 0.1.9 or older, download the new ZIP above, extract all of it to a new folder and run its `Setup` once. Keep your current installation in place. The update keeps your saves and needs no disc images. If the update was interrupted, run `Setup` from the new ZIP again.
+> **Already on v0.3.2-beta or v0.3.3-beta?** Run `Update.cmd`. **On v0.2.1-beta through v0.3.1-beta?** Update with one click when `Play HD` prompts you, or open `Update` (saves are backed up automatically and existing extracted files are repaired automatically). If you have 0.1.9 or older, download the new ZIP above, extract all of it to a new folder and run its `Setup` once. Keep your current installation in place. The update keeps your saves and needs no disc images. If the update was interrupted, run `Setup` from the new ZIP again.
 
 ## China Direct Download Mirror (Cloudflare R2)
 
 Players who have trouble reaching GitHub Releases can download the **latest Chinese version** directly from the Cloudflare R2 mirror below — **no VPN or login required**:
 
 - **Latest Windows ZIP (~1.15 GB):** [Latest Windows ZIP](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/latest/LOD-HD-Player-Chinese-win64.zip)
-- **v0.3.3-beta Windows ZIP:** [LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/LOD-HD-Player-Chinese-v0.3.3-beta-win64.zip)
-- **v0.3.3-beta SHA-256 checksums:** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.3-beta/SHA256SUMS.txt)
+- **v0.3.4-beta Windows ZIP:** [LOD-HD-Player-Chinese-v0.3.4-beta-win64.zip](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.4-beta/LOD-HD-Player-Chinese-v0.3.4-beta-win64.zip)
+- **v0.3.4-beta SHA-256 checksums:** [SHA256SUMS.txt](https://pub-b1c968718af347a89989248d61d26fdb.r2.dev/releases/v0.3.4-beta/SHA256SUMS.txt)
 
-Use the v0.3.3-beta checksum file to verify the versioned ZIP above. It matches the GitHub release checksum file byte-for-byte.
+Use the v0.3.4-beta checksum file to verify the versioned ZIP above. It matches the GitHub release checksum file byte-for-byte.
+
+## What’s new in v0.3.4-beta
+
+- Updates try the mirror first and fall back to GitHub.
+- Download and install qmqz's optional 4K pack from HD Backgrounds.
+- Resume interrupted downloads and keep your own ZIP files.
 
 ## What’s new in v0.3.3-beta
 
@@ -80,9 +86,9 @@ The setup windows use Simplified or Traditional Chinese, following your Windows 
 
 ## 4K pack, HD battle effects and 60/120 FPS
 
-The 4K pack is made by **qmqz** and is a separate download (about 16 GB): [official download](https://drive.google.com/drive/folders/1CxU0UhbBCANn4AnsIKWYmYQwGX2cTgZl) · [alternate download (approved by qmqz)](https://drive.google.com/file/d/116NG_674djfnOzG64J9LFJxvcxrS74uX/view) · [second alternate download (OneDrive, approved by qmqz)](https://1drv.ms/u/c/b3012d88a0f49a69/IQCChYJ-1MfYTKGD2Kwjxk19AUSH_IOK_4qnl7ZhiYafLEo?e=VddH4W)
+Open **HD Backgrounds.cmd** to install **qmqz**’s optional 4K pack. Choose a folder outside Player, reuse it to resume and save after verification. You can also download the pack manually (about 14.68 GB): [official download](https://drive.google.com/drive/folders/1CxU0UhbBCANn4AnsIKWYmYQwGX2cTgZl) · [alternate download (approved by qmqz)](https://drive.google.com/file/d/116NG_674djfnOzG64J9LFJxvcxrS74uX/view) · [second alternate download (OneDrive, approved by qmqz)](https://1drv.ms/u/c/b3012d88a0f49a69/IQCChYJ-1MfYTKGD2Kwjxk19AUSH_IOK_4qnl7ZhiYafLEo?e=VddH4W)
 
-Extract the pack **outside** the game folder, then double-click `HD Backgrounds` in the install folder, select it and turn on the switches you want. HD battle effects (on by default) and 60 FPS or 120 FPS battles (experimental) are in the same window and need no pack. Everything except HD Effects is off until you turn it on, and is used only in `Play HD`.
+For manual installation, extract the pack **outside** the game folder, then double-click `HD Backgrounds` in the install folder, select it and turn on the switches you want. HD battle effects (on by default) and 60 FPS or 120 FPS battles (experimental) are in the same window and need no pack. Everything except HD Effects is off until you turn it on, and is used only in `Play HD`.
 
 ## Known limits
 
